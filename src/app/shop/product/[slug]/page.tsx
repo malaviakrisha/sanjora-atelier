@@ -1,4 +1,6 @@
+import Link from "next/link";
 import {notFound} from "next/navigation";
+import {Accordion,AccordionContent,AccordionItem,AccordionTrigger} from "@/components/lightswind/accordion";
 import {Lens} from "@/components/lightswind/lens";
 import {CatalogueBreadcrumb} from "@/features/catalogue/breadcrumb";
 import {product} from "@/server/store";
@@ -28,13 +30,30 @@ export default async function Detail({params,searchParams}:PageProps<"/shop/prod
         <p className="text-2xl">{money(item.price)} <span className="font-sans text-sm">including GST</span></p>
         <Stock count={item.available}/>
         <p className="whitespace-pre-line leading-relaxed">{item.description}</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-4 border-y border-current/20 py-5 font-sans text-sm">
-          <dt>Material</dt><dd>{item.material}</dd>
-          {item.size&&<><dt>Size</dt><dd>{item.size}</dd></>}
-          {!!item.tags.length&&<><dt>Occasion</dt><dd>{item.tags.join(", ")}</dd></>}
-        </dl>
         {item.claim&&<p>{item.claim}</p>}
-        <p className="font-sans text-sm">Delivery estimates by PIN code are unavailable in this preview.</p>
+        <Accordion type="multiple" headingLevel={2} defaultValue="details">
+          <AccordionItem value="details">
+            <AccordionTrigger>Details</AccordionTrigger>
+            <AccordionContent>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">
+                <dt>Material</dt><dd>{item.material}</dd>
+                {item.size&&<><dt>Size</dt><dd>{item.size}</dd></>}
+                {!!item.tags.length&&<><dt>Occasion</dt><dd>{item.tags.join(", ")}</dd></>}
+              </dl>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="delivery">
+            <AccordionTrigger>Delivery and cancellation</AccordionTrigger>
+            <AccordionContent className="space-y-2">
+              <p>Delivery estimates by PIN code are unavailable in this preview.</p>
+              <p>
+                <Link className="underline underline-offset-4" href="/shop/info/shipping">Shipping</Link>
+                {" · "}
+                <Link className="underline underline-offset-4" href="/shop/info/returns">Cancellations and refunds</Link>
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </div>
     </article>
   </Frame>;
