@@ -121,7 +121,8 @@ export function AccordionTrigger({className, children, ...props}: Omit<Component
         disabled={disabled}
         onClick={() => toggle(value)}
         className={cn(
-          "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 py-3 text-left",
+          // Reset the global button base style, as the sibling Lightswind controls do.
+          "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-none bg-transparent px-0 py-3 text-left text-inherit hover:bg-transparent",
           "hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#965820]",
           "disabled:cursor-not-allowed disabled:opacity-50",
           className,
