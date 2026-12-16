@@ -56,6 +56,24 @@ select pg_temp.reject($q$insert into checkout_intents select * from checkout_int
 select pg_temp.reject($q$insert into checkout_intents select user_id,gen_random_uuid(),id,'wrong',now() from orders$q$,'23503');
 select pg_temp.reject($q$insert into reservations(order_id,attempt,kind,state) select id,2,'late','consumed' from orders$q$,'23505');
 select pg_temp.reject($q$update reservations set expires_at=now()$q$);
+update auth.users set email_confirmed_at=now();
+insert into auth.sessions(id,user_id,aal,factor_id) select id,id,'aal2',id from auth.users;
+insert into auth.mfa_factors select id,id,'totp','verified' from auth.users;
+set local request.jwt.claims='{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000003","session_id":"00000000-0000-4000-8000-000000000003","aal":"aal2"}';
+do $$
+declare sku uuid:=(select id from products); stamp timestamptz;
+begin
+  perform api.adjust_stock(sku,gen_random_uuid(),2,(select updated_at from inventory),'received');
+  stamp:=(select updated_at from inventory);
+  begin
+    perform api.adjust_stock(sku,gen_random_uuid(),-1,stamp,'damage');
+    raise exception 'Hold violation' using errcode='23514';
+  exception when raise_exception then null; end;
+  perform api.product_state(sku,(select updated_at from products),'archive',null,null,false);
+  assert (select count(*)=2 from order_items where name_snapshot='Fixture');
+  assert (select count(*)=2 from shipments);
+  assert (select sum(delta)=2 from inventory_movements);
+end $$;
 update reservations set state='expired';
 select pg_temp.reject($q$update reservations set state='held'$q$);
 insert into reservations(order_id,attempt,kind,state) select id,2,'late','consumed' from orders;

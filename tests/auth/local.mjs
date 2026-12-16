@@ -1,4 +1,5 @@
 // Windows-only disposable local stack. Never use project credentials.
+import { storage } from "./catalogue.mjs";
 import { spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { createServer, request } from "node:http";
@@ -45,9 +46,19 @@ export async function localAuth({client,port,bin,freePort,migrations}) {
     }
     throw Error("Local service not ready on "+url);
   }
-  // Local gateway routes only Auth and PostgREST. Template URLs serve static files.
-  const gateway = createServer((req,res)=>{
+  const serviceKey=token(secret,"service_role");
+  const objects=storage(client,serviceKey);
+  let discoveryUnavailable=false;
+  let discoveryLatency=0;
+  const setDiscoveryLatency=milliseconds=>{discoveryLatency=milliseconds;};
+  const gateway = createServer(async (req,res)=>{
     const path=req.url;
+    if(path==="/rest/v1/rpc/discover"){
+      if(discoveryUnavailable) return res.writeHead(503).end();
+      if(discoveryLatency) await delay(discoveryLatency);
+      if(res.destroyed) return;
+    }
+    if(path.startsWith("/storage/v1/")) return objects(req,res).catch(()=>res.writeHead(500).end());
     if(["/confirmation","/recovery"].includes(path)) {
       res.setHeader("Content-Type","text/html");
       return res.end(readFileSync("supabase/templates"+path+".html"));
@@ -88,6 +99,7 @@ export async function localAuth({client,port,bin,freePort,migrations}) {
       GOTRUE_LOG_LEVEL:"error",
     });
     await ready(base(auth)+"/health",go);
+    await client.query(readFileSync("tests/db/storage.sql","utf8"));
     for(const name of migrations) await client.query("begin;\n"+readFileSync("supabase/migrations/"+name,"utf8")+"\ncommit;");
     const api=launch(resolve(".tools/db/postgrest/postgrest.exe"),[],{
       PGRST_DB_URI:uri("gateway_test",apiPw),PGRST_DB_SCHEMAS:"api",PGRST_DB_ANON_ROLE:"anon",
@@ -97,15 +109,20 @@ export async function localAuth({client,port,bin,freePort,migrations}) {
     const app=launch(process.execPath,["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",String(appPort)],{
       APP_ENV:"local",APP_ORIGIN:site,NEXT_TELEMETRY_DISABLED:"1",
       SUPABASE_URL:base(proxy),SUPABASE_PUBLISHABLE_KEY:token(secret,"anon"),
-      SUPABASE_SECRET_KEY:token(secret,"service_role"),AUTH_RATE_SECRET:random(),
+      SUPABASE_SECRET_KEY:serviceKey,AUTH_RATE_SECRET:random(),
     });
     await ready(site+"/auth/signin",app);
+    if (!manual) {
+      const {checkEmptyStore}=await import("./storefront.mjs");
+      await checkEmptyStore(site,offline=>{discoveryUnavailable=offline;},setDiscoveryLatency);
+      if(process.argv.includes("--empty-store")) return;
+    }
     if (manual) {
       console.log("Synthetic accounts only. Open",site+"/auth/signin","and view local email at",base(inboxPort));
       await new Promise(resolve=>process.once("SIGINT",resolve));
     } else {
       const {exercise}=await import("./browser.mjs");
-      await exercise({site,inbox:base(inboxPort),client});
+      await exercise({site,inbox:base(inboxPort),client,setDiscoveryLatency});
     }
   } finally {
     for(const child of children.reverse()) if(child.exitCode===null) child.kill();

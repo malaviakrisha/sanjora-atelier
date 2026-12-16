@@ -1,3 +1,5 @@
+import {checkPagination} from "./storefront.mjs";
+import { exerciseCatalogue } from "./catalogue.mjs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { createHmac, randomBytes } from "node:crypto";
@@ -13,9 +15,10 @@ function totp(secret) {
   return String((hash.readUInt32BE(hash[19]&15)&0x7fffffff)%1000000).padStart(6,"0");
 }
 
-export async function exercise({site,inbox,client}) {
+export async function exercise({site,inbox,client,setDiscoveryLatency}) {
   const {chromium}=createRequire(resolve(".tools/browser/package.json"))("playwright-core");
-  const browser=await chromium.launch({channel:"chrome",headless:true});
+  const inspectOwner=process.argv.includes("--inspect-owner");
+  const browser=await chromium.launch({channel:"chrome",headless:!inspectOwner&&!process.argv.includes("--inspect-store")});
   const password=randomBytes(24).toString("hex");
   const nextPassword=randomBytes(24).toString("hex");
   async function message(email,kind) {
@@ -144,6 +147,8 @@ export async function exercise({site,inbox,client}) {
     const backup=await enroll();
     await custody("activate",witnesses);
     await access(true);
+    await exerciseCatalogue(b,site,client);
+    if(inspectOwner) await b.pause();
     await b.goto(site+"/account");
     await fill(b,{},"Sign out everywhere");
     await b.waitForURL("**/auth/signin");
@@ -182,5 +187,6 @@ export async function exercise({site,inbox,client}) {
     await custody("suspend",witnesses);
     await access(false);
     console.log("Owner AAL1 denial, backup, replacement, suspension and two-device recovery passed");
+    await checkPagination(browser,site,client,setDiscoveryLatency);
   } finally { await browser.close(); }
 }

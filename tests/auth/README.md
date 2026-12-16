@@ -21,6 +21,8 @@ The last command serves the local build for manual review. Rebuild after edits. 
 3. Sign out everywhere and revisit /account. Use Forgot password, enter the recovery code and set a new password. Sign in again. Retrying the old code should fail. The resend pause is 60 seconds in manual mode. The disposable automation shortens this pause to one second.
 4. For owner checks use the browser suite. There is no self-promotion or bootstrap endpoint. Test witnesses and factor loss are simulated entirely inside the disposable fixture. The synthetic database operations are not a production recovery procedure.
 
+The [Phase 3 scenario](../PHASE3.md) runs in the owner session with in-memory Storage. Use the supervised inspection option for a manual catalogue review.
+
 ## Boundaries and remaining human checks
 
 The ordinary dev server on port 3000 does not start Auth. The harness supplies APP_ORIGIN, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY and AUTH_RATE_SECRET only to its child app. The secret credential is used by an isolated server-only limiter call. No real credentials are needed. Only allow approved destinations and use separate secrets per environment before staging.

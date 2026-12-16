@@ -2,6 +2,10 @@
 
 Phase 1 keeps the application disconnected. The migration owner creates tables in `app_private`. Only `api` is configured for Data API exposure and it has no relations or RPCs. The matching [Supabase configuration](../../../supabase/config.toml) applies locally. Human operators must verify the hosted exposed schema list, default privileges and role capabilities before any hosted migration.
 
+## Phase 3 changes
+
+The fourth migration adds owner catalogue, inventory and image operations and an anonymous published projection. Install the two test Storage tables only in disposable clusters. The real migration requires Supabase Storage. See [Phase 3 checks and failure recovery](../../../tests/PHASE3.md).
+
 ## Phase 2 changes
 
 The third migration exposes four authenticated RPCs for reading and saving the current profile, logging a recovery exchange and checking owner access. Only service_role can call the limiter. No client has direct table grants. The non-login atelier_routines role receives limited access to identity and factor columns, profile fields, membership, rate counters and audit insertion. Its Auth reads are restricted by caller and session. Hosted Auth schema ownership and the right to apply these policies need verification before staging. See [local Auth checks](../../../tests/auth/README.md).

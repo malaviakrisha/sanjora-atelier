@@ -41,9 +41,16 @@ export async function checkApi(query, databasePort, port, pgBin) {
       const root = await fetch(url,{headers});
       assert.equal(root.status,200);
       const spec = await root.json();
-      const allowed = id ? ["audit_recovery","my_profile","owner_access","save_profile"] : [];
+      const allowed = id ? ["adjust_stock","audit_recovery","catalogue","discover","listings","media_slot","my_profile","owner_access","product_state","public_slugs","save_category","save_product","save_profile"] : ["discover","listings","public_slugs"];
       assert.deepEqual(Object.keys(spec.paths).filter(path => path !== "/").sort(), allowed.map(n => "/rpc/"+n));
-      for (const table of ["profiles","orders","payments","tax_documents"]) {
+      // Discovery does not grant execution rights. None of these tokens has a live session ID.
+      if(id) {
+        for(const [rpc,body] of [["catalogue",{}],["save_category",{group_id:sub,label:"Denied",visible:true}]]) {
+          const response=await fetch(url+"/rpc/"+rpc,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)});
+          assert.equal(response.status,403);
+        }
+      }
+      for (const table of ["profiles","orders","payments","tax_documents","products","inventory","product_images","admin_audit"]) {
         for (const method of ["GET","POST"]) {
           const profile = method==="GET" ? "Accept-Profile" : "Content-Profile";
           const request = {method,headers:{...headers,"Content-Type":"application/json"}};

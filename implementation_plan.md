@@ -1,6 +1,6 @@
 # Sanjora Atelier implementation plan
 
-**Baseline approved · 16 December 2026 · Phase 2 local implementation ready for review**
+**Baseline approved · 16 December 2026 · Phase 4 local storefront in progress**
 
 Sanjora Atelier sells everyday silver and anti-tarnish fashion jewellery in India. This plan records the developer's answers to Q1–Q40 and the work still requiring business, accountant (CA) or legal confirmation. Two developers share delivery and review. The owner controls business policy, spending and launch.
 
@@ -17,8 +17,8 @@ Start with the decision register and progress tracker. Before implementing a pha
 | 0 | Requirements, architecture and setup | Baseline approved | READY FOR REVIEW | Local checks passed. Requester verified http://127.0.0.1:3000 on 16 December 2026 | Peer review pending. Remote CI and Heroku deferred by requester |
 | 1 | Database and security foundation | 0 | READY FOR REVIEW | [Local database verification](src/server/db/README.md) passed on 16 December 2026 | Developer baseline approval and peer review pending |
 | 2 | Authentication and authorization | 1 | READY FOR REVIEW | [Local browser and database checks](tests/auth/README.md) passed with synthetic identities | Peer review and human rehearsal pending. B5/B7 before real use, delivery in P8 |
-| 3 | Catalogue and inventory administration | 1, 2 | NOT STARTED | Multi-category listings, sizes, tags and movement audit tested | N1 and B4 for actual publication |
-| 4 | Customer storefront | 3 | NOT STARTED | Search, collection filters, stock freshness, accessible discovery | N1/N2, B2–B5 only for affected content, developer prompts for selected components |
+| 3 | Catalogue and inventory administration | 1, 2 | READY FOR REVIEW | [Local catalogue tests](tests/PHASE3.md) with synthetic listings | Peer and manual review, isolated Storage verification, N1 and B4 for actual publication |
+| 4 | Customer storefront | 3 | IN PROGRESS | [Local discovery and guest browser checks](tests/PHASE4.md) passed | N1/N2, B2–B5 only for affected content, developer prompts for selected components |
 | 5 | Cart and checkout | 1–4 | NOT STARTED | Cart merge, inclusive quote, intent replay and last-unit race results | B1/B2 before real pricing and serviceability, Q24 retention confirmation |
 | 6 | Razorpay payments | 5 | NOT STARTED | Test Mode capture, duplicate/late handling and recovery evidence | B7 for stable Test URL, B3 for applicable exception wording. Live activation deferred |
 | 7 | Orders and fulfilment | 2, 5, 6 | NOT STARTED | Invoice, credit, single-parcel dispatch, cancellation, disputes and privacy drills | B1–B5 for affected accounting, shipping, claims and privacy rules |
@@ -688,11 +688,11 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Dependencies.** Phases 1–2.  
 **Blocking business decisions.** B4 product disclosures and N1 content gate publication of real goods.
 
-- [ ] Build listing and group forms with the six ordered categories, multi-assignment, curated collections, per-listing stock and Q9–13 specifications. Test fixed sizes, adjustable pieces and distinct finishes.
-- [ ] Implement private upload, byte/dimension validation, re-encoding and separate derivative publication. Verify direct unauthenticated writes fail.
-- [ ] Record opening inventory atomically. Log every physical movement with event ID, reason and balance. Reconstruct counts after repeated owner-approved adjustments.
+- [x] Build listing and group forms with the six ordered categories, multi-assignment, curated collections, per-listing stock and Q9–13 specifications. Test fixed sizes, adjustable pieces and distinct finishes.
+- [x] Implement private upload, byte/dimension validation, re-encoding and separate derivative publication. Verify direct unauthenticated writes fail.
+- [x] Record opening inventory atomically. Log every physical movement with event ID, reason and balance. Reconstruct counts after repeated owner-approved adjustments.
 - [ ] Require a published main category, owner-approved descriptive fields and validated imagery. Check spreadsheet/photo mappings and substantiated badges. Invalidate affected catalogue views after commit.
-- [ ] Archive a product referenced by an order fixture and verify all historical snapshots, stock history and applicable delivery links remain readable.
+- [x] Archive a product referenced by an order fixture and verify all historical snapshots, stock history and applicable delivery links remain readable.
 
 **Expected files/modules.** `src/app/admin/products`, `src/app/admin/categories`, `src/features/catalogue`, `src/server/media`, inventory and Storage migrations.  
 **Database changes.** Catalogue CRUD routines, conditional public read projections, inventory adjustment and audit routines, bucket policies.  
@@ -706,6 +706,12 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Approvals.** Developer reviews media/stock controls. Owner approves catalogue content before customer publication.  
 **Risks and rollback.** Unpublish incorrect products, restore a previous approved derivative reference and use compensating stock adjustments.
 
+**Phase 3 local evidence, 16 December 2026.** [Review steps and limitations](tests/PHASE3.md). The fourth migration, admin routes, catalogue services and media handlers implement private drafts, group visibility, one reviewed primary image per listing, owner publication and archive, locked stock deltas and movement history. Sharp 0.35.6 was already locked through Next.js and is now a direct dependency for decoding and metadata removal. Source images are discarded. Only sanitized WebP bytes are staged.
+
+Lint, type checking, five unit tests, production build, 27-file synthetic secret scan and npm audit passed. Both PostgreSQL paths matched 427 catalog entries and generated types. PostgREST, separate finishes and sizes, group visibility, concurrent edits, active holds, retries, missing derivatives, archive and history checks passed. Chrome exercised the owner workflow at mobile and desktop widths, plus existing Auth and recovery checks. Local Storage uses test metadata and an in-memory HTTP substitute.
+
+**Open review.** Reviewer pending. Check the media and stock controls manually and verify hosted Storage in an approved isolated environment. Review unreferenced objects after failed copies and confirm retention before cleanup. Previous public copies may be cached. Owner spreadsheet, photo mapping, badge evidence and disclosures remain open under N1/B4. Real publication stays disabled in the app. Phase 4 needs separate authorization.
+
 ### Phase 4 — Customer storefront
 
 **Objective.** Make published jewellery discoverable and understandable on a phone or desktop.  
@@ -714,11 +720,11 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Dependencies.** Phase 3.  
 **Blocking business decisions.** B2–B5 and N1/N2 gate affected public copy and verified disclosures. Obtain the developer's prompt and demo/code link per selected Lightswind component.
 
-- [ ] Implement published-only discovery with multi-category deduplication, collection, price and availability filters, proposed Featured/Newest/price sorting and bounded pagination.
+- [x] Implement published-only discovery with multi-category deduplication, collection, price and availability filters, proposed Featured/Newest/price sorting and bounded pagination.
 - [ ] Present two design directions for owner selection. Build Q25 home sections and item pages with responsive imagery, accurate stock refreshed within 60 seconds, INR prices and PIN estimates where supported.
-- [ ] Build footer, contact and policy routes for approved copy; identify draft content clearly in restricted staging.
-- [ ] Add empty, archived, unavailable and failed-load states. Verify cache invalidation after an owner edit.
-- [ ] Add public metadata and stable URLs, and test keyboard traversal, mobile layout and absence of draft/private data.
+- [x] Build footer, contact and policy routes for approved copy; identify draft content clearly in restricted staging.
+- [x] Add empty, archived, unavailable and failed-load states. Verify cache invalidation after an owner edit.
+- [x] Add public metadata and stable URLs, and test keyboard traversal, mobile layout and absence of draft/private data.
 
 **Expected files/modules.** `src/app/(store)`, `src/features/catalogue`, `src/components/ui`, public catalogue queries and metadata.  
 **Database changes.** Read projections/grants and justified query indexes only.  
@@ -731,6 +737,10 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Manual verification.** Search, filter, open an item, unpublish it as owner and revisit its public URL and sitemap.  
 **Approvals.** Developer reviews data/cache boundary. Owner approves merchandising, claims and policies for public release.  
 **Risks and rollback.** Invalidate stale pages and revert a public UI release independently of catalogue data.
+
+**Phase 4 local evidence, 16 December 2026.** [Storefront verification and two layout proposals](tests/PHASE4.md). The fifth migration adds anonymous discovery and sitemap reads. The local home, shop, category, collection, item, public image and draft information routes use uncached public reads. Visible tabs request a refresh every 45 seconds and on return. Non-local storefront publication remains disabled. No contact, policy, brand story, certification or delivery estimate was invented.
+
+Both database paths matched 429 catalog entries and the generated types. Seven unit tests, lint, type checking, production build, 26-file sentinel scan and the Auth browser suite passed. The guest journey covered 320 px and desktop widths, keyboard filters, both home and detail proposals, metadata, public image access, live stock change, draft denial and archive removal from detail, photo and sitemap. Storage is simulated. A simulated discovery outage recovered with Retry. Manual review, hosted cache checks, catalogue scale testing, final component choices and content approvals remain open. Reviewer pending.
 
 ### Phase 5 — Shopping cart and checkout foundation
 
@@ -967,6 +977,9 @@ Each card describes work to perform after its phase is authorized. Apply the two
 | 2026-12-16 | Phase 1 moved to READY FOR REVIEW. | Both database paths and local HTTP tests passed. Lint, strict types, three environment tests, production build and 22-file secret scan passed. Manual reviewer pending. |
 | 2026-12-16 | Phase 2 moved from NOT STARTED to IN PROGRESS on the developer’s request. | Authorized local work only. No approval implied for earlier peer reviews, new business rules or external provisioning. |
 | 2026-12-16 | Phase 2 moved to READY FOR REVIEW. | Local Chrome, Auth, database and build checks recorded on the phase card. Reviewer pending. Real delivery and human custody remain separate checks. |
+| 2026-12-16 | Requester authorized Phase 3 local implementation. | Synthetic content only. Earlier reviews remain pending. No external provisioning or customer publication. |
+| 2026-12-16 | Phase 3 moved to READY FOR REVIEW. | Local database, browser, build and media checks passed. Hosted Storage and manual reviews remain open. |
+| 2026-12-16 | Phase 4 moved to IN PROGRESS at the requester’s direction. | Local discovery checks passed. Requester will supply Lightswind prompts one component at a time. No component installation or launch authorized. |
 
 ### Final planning review
 
@@ -982,9 +995,9 @@ Each card describes work to perform after its phase is authorized. Apply the two
 
 **Decisions still to verify.** Follow B1–B8 for outstanding evidence. In particular, confirm who owns provider accounts, where data may run, how daily off-site backups are funded and operated, the conflicting claims and RTO language, and CA/legal sign-off. Q24, Q25 and Q27–33 recommendations retain their stated approval conditions.
 
-**Current checkpoint.** Phase 2 local Auth is ready for developer review. Earlier manual peer reviews remain open. Phases 3–12 are NOT STARTED.
+**Current checkpoint.** Phase 4 is in progress. Verify Storage separately before promotion. Earlier manual peer reviews remain open. Phases 5–12 are NOT STARTED.
 
-**Recommended next task.** Both developers should review the guards and rehearse the human recovery process using [local test instructions](tests/auth/README.md). Record the reviewer and outstanding approvals. Phase 3 needs separate authorization.
+**Recommended next task.** Both developers should review the guards and rehearse the human recovery process using [local test instructions](tests/auth/README.md). Record the reviewer and outstanding approvals. Review the [Phase 3 controls](tests/PHASE3.md) and [storefront proposals](tests/PHASE4.md). Continue Phase 4 with page-specific component prompts and design review.
 
 ## Lightswind component selection
 
@@ -997,6 +1010,22 @@ Use the requested per-component command `npx lightswind@latest add <component>` 
 | Home, lists and brand | Consider hero, category grid, gallery, navigation, search, skeletons, pagination and accessible controls only when selected. Use approved photography, brand text and facts. Avoid invented awards, certifications, counts, exchange/resizing promises, insurance or gold rates. |
 | Product and checkout | Consider zoom, specifications, quantity stepper, cart drawer, confirmation and checkout components. Use separate product pages for fixed sizes/finishes. Omit variant selectors, COD, phone OTP and international shipping examples. |
 | Additional features | Wishlist, ratings, reviews, customer imagery, feeds, promotions and extra filters remain outside current approval. Owner approval is required for any new claims or policy, plus developer approval for scope and integrations. |
+
+**Selection progress, 16 December 2026.** The developer requested one component name at a time and supplied the Navigation Menu prompt, [registry URL](https://lightswind.com/r/navigation-menu.json), source and four dependency approvals. The [licence terms](https://lightswind.com/license) permit application customization. The registry returned 401 and the inspected Lightswind CLI 4.0.0 add command required authentication in an isolated folder. The manual source was adapted without paid access or init. The [shared header](src/features/catalogue/navigation.tsx) uses [Navigation Menu](src/components/lightswind/navigation-menu.tsx) across home, browse, detail and information pages. Shop and Help use shared trigger and panel IDs, one open flyout, Next links, keyboard focus return and outside dismissal. Empty indicator and viewport wrappers were omitted. Dependencies are framer-motion 15.0.3 for reduced-motion-aware panels, lucide-react 1.93.0 for chevrons, clsx 2.1.1 and tailwind-merge 3.7.3 for the [class helper](src/lib/utils.ts). npm audit reported zero vulnerabilities. Keyboard, 320 px touch, reduced motion and dismissal checks passed.
+
+**Expandable Search Bar.** The developer supplied the source and [registry URL](https://lightswind.com/r/expandable-search-bar.json). The CLI required an authenticated registry, so the [adapted component](src/components/lightswind/expandable-search-bar.tsx) uses the supplied source and reuses the four Navigation Menu dependencies. It sits in the shared storefront header and submits to the existing catalogue search. The 320 px Chrome check covered touch submission, clear and refocus, Ctrl+K, Escape and reduced motion.
+
+**Breadcrumb.** The developer supplied the source and [registry URL](https://lightswind.com/r/breadcrumb.json). The isolated CLI required registry authentication. The [adapted component](src/components/lightswind/breadcrumb.tsx) reuses the existing icon and class utilities. The category, collection and product routes show Home and All jewellery links followed by the current page. Product trails follow the catalogue hierarchy because a product can belong to several groups. The current page uses aria-current, and separators are hidden from assistive technology. The guest browser test checked all three route types at 320 pixels and followed Home from a collection using Enter.
+
+**Lens.** The developer supplied the source and [registry URL](https://lightswind.com/r/lens.json). The isolated CLI required registry sign-in. The [adapted Lens](src/components/lightswind/lens.tsx) uses the existing Motion, icon and class utilities. Product pages use a 2.5× loupe with mouse tracking, an explicit Zoom control, touch positioning, keyboard movement and reduced-motion support. The magnified copy is inert and hidden from assistive technology. Wheel zoom is disabled on product pages so shoppers can scroll over the photo.
+
+**Pagination.** The developer supplied the source and [registry URL](https://lightswind.com/r/pagination.json). The isolated CLI required registry sign-in. The [adapted Pagination](src/components/lightswind/pagination.tsx) uses the existing icons and class helper. The catalogue shows numbered links and gaps for longer result sets. Next links preserve the route, filters, search and sort. Results continue to use the existing database page size and limit. When results shrink, the controls provide a link back to the last available page.
+
+**Skeleton.** The developer supplied the source and [registry URL](https://lightswind.com/r/skeleton.json). The isolated CLI required registry sign-in. The [adapted Skeleton](src/components/lightswind/skeleton.tsx) uses the existing class helper and CSS animations. Search and page changes show a shared result-grid placeholder while navigation is pending. CSS honors reduced-motion preferences and hides decorative placeholders from assistive technology. The storefront header stays interactive, and direct requests retain their existing HTTP responses. Tailwind now scans all of src so it generates styles from shared components and catalogue features. Chrome checked the search skeleton at 320 pixels with reduced motion and confirmed hidden categories still return 404.
+
+**Checkbox.** The developer supplied the source and [registry URL](https://lightswind.com/r/checkbox.json). The inspected CLI required sign-in. The [adapted Checkbox](src/components/lightswind/checkbox.tsx) reuses the installed icon and class utilities. The storefront uses it for In stock only. The native control owns the checked state, keyboard behavior and form submission. CSS supplies the focus outline, check mark and reduced-motion behavior.
+
+**Range Slider.** The developer supplied the source and [registry URL](https://lightswind.com/r/range-slider.json). The isolated CLI required registry sign-in. The [adapted slider](src/components/lightswind/range-slider.tsx) uses the existing Motion and class utilities. The [catalogue price filter](src/features/catalogue/price-filter.tsx) keeps exact rupee inputs and uses integer paise internally. A parallel public catalogue read supplies the highest listed price so the slider remains stable across searches and pages. An empty catalogue still offers the exact inputs. Chrome checked dragging, touch, keyboard input and exact paise synchronization. Performance of the added read at hosted catalogue scale remains unmeasured.
 
 ### Component shortlist for later review
 

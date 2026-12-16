@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { generateTypes } from "./types.mjs";
+import { race } from "./concurrency.mjs";
 import { checkApi } from "./api.mjs";
 
 const requireTool = createRequire(resolve(".tools/db/package.json"));
@@ -58,6 +59,7 @@ async function replay(upgrade) {
       return await localAuth({ client, port, bin, freePort, migrations });
     }
     await query(sql("tests/db/platform.sql"));
+    await query(sql("tests/db/storage.sql"));
     for (const [i, name] of migrations.entries()) {
       await query("begin;\n" + sql("supabase/migrations/" + name) + "\ncommit;");
       if (upgrade && i === 0) await query(sql("tests/db/fixture.sql"));
@@ -68,6 +70,9 @@ async function replay(upgrade) {
     const catalog = (await query(sql("tests/db/catalog.sql"))).rows;
     await query(sql("tests/db/auth.sql"));
     await query(sql("tests/db/integrity.sql"));
+    await query(sql("tests/db/catalogue.sql"));
+    await query(sql("tests/db/storefront.sql"));
+    await race(client,new Client({user:"postgres",database:"postgres",password,host,port,ssl:false}));
     await checkApi(query, port, await freePort(), bin);
     console.log(upgrade ? "Populated upgrade passed" : "Clean replay passed", catalog.length, "catalog entries");
     return { types, catalog };

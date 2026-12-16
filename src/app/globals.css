@@ -1,4 +1,8 @@
-@import "tailwindcss" source("./");
+@import "tailwindcss" source("../");
+
+@keyframes lightswind-skeleton-wave {
+  to { transform: translateX(100%); }
+}
 
 @layer base {
   form { @apply font-sans text-sm; }

@@ -17,7 +17,9 @@ begin
     ) then raise exception 'private grant: %',principal; end if;
   end loop;
   for fn in select oid from pg_proc where pronamespace='api'::regnamespace loop
-    if has_function_privilege('anon',fn,'execute') or exists (
+    if has_function_privilege('anon',fn,'execute') <> (fn in ('api.listings(text)'::regprocedure,
+      'api.discover(text,text,text,bigint,bigint,boolean,text,integer,text)'::regprocedure,
+      'api.public_slugs(text)'::regprocedure)) or exists (
       select from pg_proc where oid=fn and (not prosecdef or proowner<>'atelier_routines'::regrole
         or not coalesce('search_path=pg_catalog'=any(proconfig),false))
     ) then raise exception 'unsafe RPC %',fn; end if;
