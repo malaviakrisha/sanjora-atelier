@@ -3,6 +3,7 @@ import Link from "next/link";
 import type {ReactNode} from "react";
 import type {Card,Group} from "@/server/store";
 import {ExpandableSearchBar} from "@/components/lightswind/expandable-search-bar";
+import {TopStickyBar} from "@/components/lightswind/top-sticky-bar";
 import {Navigation} from "./navigation";
 import {Refresh} from "./refresh";
 import {CataloguePending} from "./pending";
@@ -13,6 +14,9 @@ export function Frame({children,modern=false,groups}:{children:ReactNode;modern?
   return <div className={modern?"min-h-screen bg-[#f2f5f6] font-sans text-[#193744]":"min-h-screen bg-[#fffaf3] text-[#522c36]"}>
     <a href="#main" className="sr-only focus:not-sr-only">Skip to catalogue</a>
     <p className="bg-[#302528] py-2 text-center font-sans text-xs tracking-wide text-white">Local preview · Sample products only</p>
+    {/* Keeps the preview warning in view after the in-flow notice and header scroll away. */}
+    <TopStickyBar showOnScroll scrollThreshold={160} duplicate
+      className="bg-[#302528] py-2 font-sans text-xs tracking-wide">Local preview · Sample products only</TopStickyBar>
     <CataloguePending fallback={<CatalogueLoading/>} header={
     <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-b border-current/20 px-5 py-4">
       <Link href="/" className="text-2xl tracking-tight">Sanjora Atelier</Link>
