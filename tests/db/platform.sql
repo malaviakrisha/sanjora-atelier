@@ -11,6 +11,8 @@ insert into auth.users values
 create role rls_probe nologin;
 alter table auth.users add email_confirmed_at timestamptz, add banned_until timestamptz,
   add deleted_at timestamptz, add is_anonymous boolean default false;
+alter table auth.users add email text;
+update auth.users set email = 'buyer' || right(id::text, 1) || '@example.test';
 create table auth.sessions (id uuid primary key, user_id uuid, aal text, factor_id uuid, not_after timestamptz);
 create table auth.mfa_factors (id uuid primary key, user_id uuid, factor_type text, status text);
 alter table auth.users enable row level security;

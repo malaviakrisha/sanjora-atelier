@@ -8,6 +8,7 @@ import { createServer } from "node:net";
 import { generateTypes } from "./types.mjs";
 import { race } from "./concurrency.mjs";
 import { checkApi } from "./api.mjs";
+import { checkoutRaces } from "./checkout.mjs";
 
 const requireTool = createRequire(resolve(".tools/db/package.json"));
 const { Client } = requireTool("pg");
@@ -72,7 +73,10 @@ async function replay(upgrade) {
     await query(sql("tests/db/integrity.sql"));
     await query(sql("tests/db/catalogue.sql"));
     await query(sql("tests/db/storefront.sql"));
-    await race(client,new Client({user:"postgres",database:"postgres",password,host,port,ssl:false}));
+    await query(sql("tests/db/checkout.sql"));
+    const connect = () => new Client({user:"postgres",database:"postgres",password,host,port,ssl:false});
+    await race(client,connect());
+    await checkoutRaces(client,connect);
     await checkApi(query, port, await freePort(), bin);
     console.log(upgrade ? "Populated upgrade passed" : "Clean replay passed", catalog.length, "catalog entries");
     return { types, catalog };

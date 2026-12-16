@@ -10,14 +10,27 @@ begin
   if exists (select from pg_roles where rolname='atelier_routines' and (rolcanlogin or rolbypassrls)) then
     raise exception 'routine role must be restricted';
   end if;
-  foreach principal in array array['anon','authenticated','service_role','atelier_worker'] loop
+  foreach principal in array array['anon','authenticated','service_role'] loop
     if has_schema_privilege(principal,'app_private','usage') or exists (
       select from pg_class where relnamespace='app_private'::regnamespace and relkind='r'
       and has_table_privilege(principal,oid,'select,insert,update,delete')
     ) then raise exception 'private grant: %',principal; end if;
   end loop;
+  -- The non-login expiry worker holds exactly its Phase 5 maintenance grants.
+  if (select array_agg(c.relname||':'||v order by c.relname||':'||v) from pg_class c
+      cross join unnest(array['SELECT','INSERT','UPDATE','DELETE']) v
+      where c.relnamespace='app_private'::regnamespace and c.relkind='r'
+        and has_table_privilege('atelier_worker',c.oid,v))
+    is distinct from array['cart_items:DELETE','cart_items:SELECT','order_history:INSERT','orders:SELECT','reservations:SELECT']
+    or (select array_agg(c.relname||'.'||a.attname order by c.relname||'.'||a.attname) from pg_attribute a
+      join pg_class c on c.oid=a.attrelid cross join aclexplode(a.attacl) x
+      where c.relnamespace='app_private'::regnamespace and x.grantee='atelier_worker'::regrole)
+    is distinct from array['orders.state','orders.updated_at','reservations.changed_at','reservations.state']
+    or exists (select from pg_proc where pronamespace='api'::regnamespace and has_function_privilege('atelier_worker',oid,'execute'))
+  then raise exception 'private grant: atelier_worker'; end if;
   for fn in select oid from pg_proc where pronamespace='api'::regnamespace loop
     if has_function_privilege('anon',fn,'execute') <> (fn in ('api.listings(text)'::regprocedure,
+      'api.cart_lookup(uuid[])'::regprocedure,
       'api.discover(text,text,text,bigint,bigint,boolean,text,integer,text)'::regprocedure,
       'api.public_slugs(text)'::regprocedure)) or exists (
       select from pg_proc where oid=fn and (not prosecdef or proowner<>'atelier_routines'::regrole

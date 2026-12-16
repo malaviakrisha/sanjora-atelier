@@ -283,14 +283,15 @@ export async function journey(owner,site){
   await searchInput.press("Enter");
   await guest.waitForURL("**/shop?q=silver");
   await guest.getByRole("link",{name:/Test ring/}).waitFor();
-  await guest.goto(site+"/?direction=silver");
-  await guest.getByRole("link",{name:/Test ring/}).click();
-  await guest.waitForURL("**/shop/product/test-ring?direction=silver");
+  await guest.goto(site+"/");
+  assert.equal(await guest.getByRole("navigation",{name:"Design preview"}).count(),0);
+  await guest.getByRole("link",{name:/Test ring/}).first().click();
+  await guest.waitForURL("**/shop/product/test-ring");
   await guest.getByRole("img",{name:"Synthetic test swatch"}).hover();
   await loupe.waitFor();
   await guest.getByRole("heading",{name:"Test ring"}).hover();
   await loupe.waitFor({state:"detached"});
   await fits();
-  console.log("Anonymous category, keyboard filters, image, metadata, sitemap and both directions passed");
+  console.log("Anonymous category, keyboard filters, image, metadata, sitemap and the selected direction passed");
   return guest;
 }

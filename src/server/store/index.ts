@@ -2,11 +2,12 @@ import "server-only";
 import {cache} from "react";
 import {settings} from "@/server/auth/client";
 import {slug, type filters} from "@/lib/validation/discovery";
+import {cartLines, isUuid} from "@/lib/validation/checkout";
 
 export type Group={slug:string;name:string;kind:"category"|"collection"};
 export type Card={slug:string;name:string;material:string;size:string|null;price:number;
   available:number;alt:string;groups:string[]};
-export type Product=Card & {image:string;tags:string[];description:string;claim:string|null};
+export type Product=Card & {id:string;image:string;tags:string[];description:string;claim:string|null};
 export type Results={groups:Group[];items:Card[];total:number};
 
 function row(v:unknown):v is Record<string,unknown>{
@@ -24,14 +25,14 @@ function isGroup(v:unknown):v is Group {
   return row(v)&&isSlug(v.slug)&&typeof v.name==="string"&&(v.kind==="category"||v.kind==="collection");
 }
 function isProduct(v:unknown):v is Product {
-  return row(v)&&typeof v.description==="string"&&typeof v.image==="string"
+  return row(v)&&isUuid(v.id)&&typeof v.description==="string"&&typeof v.image==="string"
     && /^products\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.webp$/.test(v.image)
     && (v.claim===null||typeof v.claim==="string")&&Array.isArray(v.tags)&&v.tags.every(t=>typeof t==="string")&&isCard(v);
 }
 
 // The store never forwards an account or owner session. The local gateway accepts
 // the legacy signed anon key. Hosted publication still requires approval.
-async function read(name:"discover"|"listings"|"public_slugs",args:object):Promise<unknown>{
+async function read(name:"discover"|"listings"|"public_slugs"|"cart_lookup",args:object):Promise<unknown>{
   const config=settings();
   if(!config || process.env.APP_ENV!=="local") throw Error("Store unavailable");
   const headers=new Headers({"Content-Type":"application/json","Content-Profile":"api",apikey:config.key});
@@ -83,4 +84,10 @@ export async function photo(id:string){
     return new Response(null,{status:404});
   return new Response(result.body,{headers:{"Content-Type":"image/webp","Cache-Control":"no-store",
     "X-Content-Type-Options":"nosniff"}});
+}
+
+// Guest carts are browser-only. This public read returns current price and availability.
+export async function lookup(ids:string[]){
+  if(ids.length>50||!ids.every(isUuid)) return null;
+  return cartLines(await read("cart_lookup",{items:ids}));
 }
