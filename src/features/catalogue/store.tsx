@@ -10,8 +10,8 @@ import {CataloguePending} from "./pending";
 import {CatalogueLoading} from "./loading";
 import {cardGridClass} from "./grid";
 
-export function Frame({children,modern=false,groups}:{children:ReactNode;modern?:boolean;groups?:Group[]}){
-  return <div className={modern?"min-h-screen bg-[#f2f5f6] font-sans text-[#193744]":"min-h-screen bg-[#fffaf3] text-[#522c36]"}>
+export function Frame({children,groups}:{children:ReactNode;groups?:Group[]}){
+  return <div className="min-h-screen bg-[#fffaf3] text-[#522c36]">
     <a href="#main" className="sr-only focus:not-sr-only">Skip to catalogue</a>
     <p className="bg-[#302528] py-2 text-center font-sans text-xs tracking-wide text-white">Local preview · Sample products only</p>
     {/* Keeps the preview warning in view after the in-flow notice and header scroll away. */}
@@ -47,12 +47,12 @@ export function Photo({item,priority=false}:{item:Card;priority?:boolean}){
     width={800} height={800} alt={item.alt} className="aspect-square w-full bg-black/5 object-contain"/>;
 }
 
-export function Cards({items,modern=false}:{items:Card[];modern?:boolean}){
+export function Cards({items}:{items:Card[]}){
   return <>
     <Refresh/>
     <ul className={cardGridClass}>
       {items.map(item=><li key={item.slug} className="min-w-0">
-        <Link prefetch={false} className="block space-y-2 hover:underline" href={"/shop/product/"+item.slug+(modern?"?direction=silver":"")}>
+        <Link prefetch={false} className="block space-y-2 hover:underline" href={"/shop/product/"+item.slug}>
           <Photo item={item}/><h3 className="text-xl">{item.name}</h3>
           <p className="font-sans text-sm">{[item.material,item.size].filter(Boolean).join(" · ")}</p>
           <div className="flex flex-wrap justify-between gap-2"><strong>{money(item.price)}</strong><Stock count={item.available}/></div>

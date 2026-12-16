@@ -2,14 +2,13 @@
 
 Use [the Phase 3 setup](PHASE3.md) with Node 24.24.0 and npm 11.21.3. Rebuild after changes. Run `npm.cmd test`, `npm.cmd run test:db` and `npm.cmd run test:auth`. These tests use disposable loopback services and synthetic content. The browser script exercises both a guest and an MFA owner.
 
-For a visual review run `npm.cmd run test:auth -- --inspect-store`. The script opens Chrome and pauses on the guest homepage after the owner publishes a sample ring. The plain green image is a generated test swatch. Use the guest tab to compare the two proposals and keep the owner tab intact. Resume in Playwright Inspector to finish the stock, archive and recovery checks. The default manual Auth harness starts empty.
+For a visual review run `npm.cmd run test:auth -- --inspect-store`. The script opens Chrome and pauses on the guest homepage after the owner publishes a sample ring. The plain green image is a generated test swatch. Use the guest tab to review the storefront and keep the owner tab intact. Resume in Playwright Inspector to finish the stock, archive and recovery checks. The default manual Auth harness starts empty.
 
-## Directions for owner review
+## Selected direction
 
-- **A · Rose and ivory** uses Georgia headings, warm ivory #fffaf3 and dark rose #522c36. The home page pairs the headline with an image. Product pages put the photo on the left and details on the right at desktop widths.
-- **B · Ink and silver** uses system sans headings, silver #f2f5f6 and ink #193744. A wide heading leads into the product grid. The desktop detail prioritizes specifications on the left. Select B on the homepage and open a featured piece.
+The owner chose **A · Rose and ivory** on 16 December 2026, relayed by the requester. It uses Georgia headings, warm ivory #fffaf3 and dark rose #522c36. The home page pairs the headline with an image. Product pages put the photo on the left and details on the right at desktop widths. Direction B and the `?direction=silver` preview were removed, so that parameter is now ignored.
 
-These are working layout comparisons. The shared Shop and Help flyouts use the [adapted Navigation Menu](../src/components/lightswind/navigation-menu.tsx). The guest test uses the Shop menu to reach Rings. The empty-store test covers reduced motion, keyboard focus, Escape, touch dismissal and a simulated gateway failure. A logged catalogue error during this deliberate outage is expected. Owner typography, photography, merchandise, brand story, contact information, claims, policies and delivery data remain pending.
+Final appearance sign-off waits for the owner's logo, colours, photography and copy. The shared Shop and Help flyouts use the [adapted Navigation Menu](../src/components/lightswind/navigation-menu.tsx). The guest test uses the Shop menu to reach Rings. The empty-store test covers reduced motion, keyboard focus, Escape, touch dismissal and a simulated gateway failure. A logged catalogue error during this deliberate outage is expected. Owner typography, photography, merchandise, brand story, contact information, claims, policies and delivery data remain pending.
 
 ## Verify
 

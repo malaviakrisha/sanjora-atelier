@@ -15,17 +15,16 @@ export async function generateMetadata({params}:PageProps<"/shop/product/[slug]"
     alternates:{canonical:process.env.APP_ORIGIN+"/shop/product/"+slug}};
 }
 
-export default async function Detail({params,searchParams}:PageProps<"/shop/product/[slug]">){
+export default async function Detail({params}:PageProps<"/shop/product/[slug]">){
   const {slug}=await params;
   const item=await product(slug);
   if(!item) notFound();
-  const modern=(await searchParams).direction==="silver";
-  return <Frame modern={modern}>
+  return <Frame>
     <Refresh/>
     <CatalogueBreadcrumb current={item.name}/>
     <article className="grid items-start gap-7 md:grid-cols-2 md:gap-12">
       <Lens zoom={2.5} size={144}><Photo item={item} priority/></Lens>
-      <div className={modern?"space-y-6 md:order-first":"space-y-6"}>
+      <div className="space-y-6">
         <h1 className="text-4xl tracking-tight md:text-5xl">{item.name}</h1>
         <p className="text-2xl">{money(item.price)} <span className="font-sans text-sm">including GST</span></p>
         <Stock count={item.available}/>
