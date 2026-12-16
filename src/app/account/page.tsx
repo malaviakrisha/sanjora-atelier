@@ -29,6 +29,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{stat
       <label>Phone including country code (optional)<input name="phone" type="tel" autoComplete="tel" defaultValue={profile.data?.phone??""} /></label>
       <button>Save profile</button>
     </form>}
+    <p className="my-6"><Link className="underline" href="/account/addresses">Delivery addresses</Link></p>
     <section className="my-8 border-y border-[#bc966e]/60 py-6">
       <h2 className="text-2xl">Account security</h2>
       {owner.data === true && <Link className="underline" href="/admin">Owner access</Link>}

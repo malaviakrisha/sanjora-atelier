@@ -263,6 +263,12 @@ export interface PrivateRows {
     state: string;
     changed_at: Date;
   };
+  service_areas: {
+    revision: string;
+    pin_prefixes: string[];
+    active: boolean;
+    created_at: Date;
+  };
   shipments: {
     order_id: string;
     state: string;
@@ -293,6 +299,13 @@ export interface PrivateRows {
     issued_at: Date;
     snapshot: unknown;
     pdf_path: string | null;
+  };
+  tax_policies: {
+    version: string;
+    seller_state: string;
+    rates: unknown;
+    active: boolean;
+    created_at: Date;
   };
   webhook_events: {
     event_id: string;

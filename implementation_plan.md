@@ -19,7 +19,7 @@ Start with the decision register and progress tracker. Before implementing a pha
 | 2 | Authentication and authorization | 1 | READY FOR REVIEW | [Local browser and database checks](tests/auth/README.md) passed with synthetic identities | Peer review and human rehearsal pending. B5/B7 before real use, delivery in P8 |
 | 3 | Catalogue and inventory administration | 1, 2 | READY FOR REVIEW | [Local catalogue tests](tests/PHASE3.md) with synthetic listings | Peer and manual review, isolated Storage verification, N1 and B4 for actual publication |
 | 4 | Customer storefront | 3 | IN PROGRESS | [Local discovery and guest browser checks](tests/PHASE4.md) passed | N1/N2, B2–B5 only for affected content, developer prompts for selected components |
-| 5 | Cart and checkout | 1–4 | NOT STARTED | Cart merge, inclusive quote, intent replay and last-unit race results | B1/B2 before real pricing and serviceability, Q24 retention confirmation |
+| 5 | Cart and checkout | 1–4 | READY FOR REVIEW | [Local cart, quote, hold and race checks](tests/PHASE5.md) passed with synthetic rules | Developer locking review. B1/B2 before real pricing and serviceability, Q24 sync and B5 retention confirmation |
 | 6 | Razorpay payments | 5 | NOT STARTED | Test Mode capture, duplicate/late handling and recovery evidence | B7 for stable Test URL, B3 for applicable exception wording. Live activation deferred |
 | 7 | Orders and fulfilment | 2, 5, 6 | NOT STARTED | Invoice, credit, single-parcel dispatch, cancellation, disputes and privacy drills | B1–B5 for affected accounting, shipping, claims and privacy rules |
 | 8 | Transactional email | 2, 6, 7 | NOT STARTED | Auth and commerce delivery, PDF, tracking and retry evidence | Local testing complete before domain purchase and Resend configuration. B7 and approved copy |
@@ -750,12 +750,12 @@ Both database paths matched 429 catalog entries and the generated types. Seven u
 **Dependencies.** Phases 1–4.  
 **Blocking business decisions.** B1 and B2 for real quotes and coverage. Confirm Q24 sync and B5 inactivity terms before activating them.
 
-- [ ] Implement Q24 guest-to-account merge with durable replay handling, cross-device refresh, availability checks on add and expired/cart-shortage recovery. Ensure carts hold zero stock.
-- [ ] Build own-address list/create/edit/delete. Validate domestic fields at quote and reserve time. Apply the same versioned owner-approved serviceability rules in the database transaction. Store the matching rule revision on the order. No courier API is required.
-- [ ] Calculate GST-inclusive paise amounts and tax breakdown. Apply free shipping at ₹500 inclusive before final rounding. Bind the quote to billing/shipping, price and policy revisions and reconfirm changes.
-- [ ] Persist immutable snapshots and an alias for each equivalent intent key. Replay both tab keys after payment and expiry. Verify a single hold, unchanged deadline and no second payable order.
-- [ ] Add on-demand expiry checks, guarded release and a bounded sweep. Simulate a stopped worker and simultaneous last-unit checkouts.
-- [ ] Run the concurrency and paise matrix, including admin adjustments during a hold, edit races and retries without extending TTL.
+- [x] Implement Q24 guest-to-account merge with durable replay handling, cross-device refresh, availability checks on add and expired/cart-shortage recovery. Ensure carts hold zero stock. (Local preview only until Q24 and B5 are confirmed.)
+- [x] Build own-address list/create/edit/delete. Validate domestic fields at quote and reserve time. Apply the same versioned owner-approved serviceability rules in the database transaction. Store the matching rule revision on the order. No courier API is required. (Synthetic PIN prefixes until B2.)
+- [x] Calculate GST-inclusive paise amounts and tax breakdown. Apply free shipping at ₹500 inclusive before final rounding. Bind the quote to billing/shipping, price and policy revisions and reconfirm changes. (Synthetic allocation until B1.)
+- [ ] Persist immutable snapshots and an alias for each equivalent intent key. Replay both tab keys after payment and expiry. Verify a single hold, unchanged deadline and no second payable order. (Done for expiry, release and pause. Replay after payment waits for Phase 6.)
+- [x] Add on-demand expiry checks, guarded release and a bounded sweep. Simulate a stopped worker and simultaneous last-unit checkouts.
+- [ ] Run the concurrency and paise matrix, including admin adjustments during a hold, edit races and retries without extending TTL. (Paise matrix, 100 last-unit pairs, overlapping baskets, concurrent owner adjustments and TTL-preserving retries pass. Price and address edits after a quote are tested in sequence, not yet as concurrent races.)
 
 **Expected files/modules.** `src/app/(shopper)`, `src/app/account/addresses`, `src/features/cart`, `src/server/checkout`, reservation/pricing migrations, DB and browser tests.  
 **Database changes.** Self-only cart and address routines, merge keys, quote validation, immutable snapshots, checkout intent mappings and lock-ordered hold/release functions.  
@@ -768,6 +768,12 @@ Both database paths matched 429 catalog entries and the generated types. Seven u
 **Manual verification.** Put the last test item in two accounts, confirm simultaneously and repeat after expiry with the worker paused.  
 **Approvals.** Developer reviews isolation/locking. Owner/accountant sign pricing and owner signs shipping examples.  
 **Risks and rollback.** Disable new reservations, let existing holds expire or release via guarded routine, and reconcile active records before changing logic.
+
+**Phase 5 local evidence, 16 December 2026.** [Review steps and limitations](tests/PHASE5.md). The sixth migration adds versioned tax and PIN-coverage tables with no rows, so checkout refuses to quote until B1/B2 rules are inserted. It also adds own-only cart, merge, address, quote, reserve, status and release routines, one pricing routine in integer paise, one hold transition shared by buyers and an unscheduled worker sweep, and an unscheduled 30-day cart purge pending B5. The routines run as the restricted definer and recheck the live session. `/cart`, `/checkout` and `/account/addresses` stay behind the local-preview gate. No new dependency was added.
+
+Both PostgreSQL paths matched 471 catalog entries and the regenerated types on Linux, using the same pinned PostgreSQL 17.12 and PostgREST 16.8 builds. The checkout SQL contracts and 135 synchronized races passed: 100 last-unit pairs, 25 overlapping baskets and 10 owner write-offs, with both outcomes. Lint, type checking, nine unit tests, the production build and the 32-file sentinel scan passed. A disposable Chromium run against the production build passed 13 guest, merge, quote, keyboard, hold, release, two-buyer and stopped-worker checks at desktop and 390 px. Auth in that run was a signed-token stand-in, so repeat the manual steps with the Phase 2 harness. The Phase 2 test that forbade any worker grant now pins the worker's exact Phase 5 grants.
+
+**Open review.** Reviewer pending. Review isolation and lock order. The CA must sign the synthetic tax allocation and the examples (B1), and the owner supplies PIN coverage (B2) before real quotes. Confirm Q24 sync and the B5 inactivity window before activation, and review the proposed size and rate limits in the guide. Replay after payment and the late-capture path belong to Phase 6, which needs separate authorization.
 
 ### Phase 6 — Razorpay payment integration
 
@@ -981,6 +987,8 @@ Both database paths matched 429 catalog entries and the generated types. Seven u
 | 2026-12-16 | Phase 3 moved to READY FOR REVIEW. | Local database, browser, build and media checks passed. Hosted Storage and manual reviews remain open. |
 | 2026-12-16 | Phase 4 moved to IN PROGRESS at the requester’s direction. | Local discovery checks passed. Requester will supply Lightswind prompts one component at a time. No component installation or launch authorized. |
 | 2026-12-16 | Owner chose design direction A · Rose and ivory (N2, Q25). | Relayed by the requester in the development session on 16 December 2026. Channel and original wording not supplied; keep the owner's written message with the project records. Direction B and the preview switcher were removed. Final sign-off on appearance and text remains pending until owner logo, colours, photography and copy are applied. |
+| 2026-12-16 | Requester authorized Phase 5 local implementation. | Synthetic tax, serviceability and catalogue fixtures only. Q24 account sync and B5 30-day cart expiry are built for review but stay unactivated until confirmed. B1/B2 gate real quotes and coverage. Owner photos follow later under N1. Earlier phase reviews remain pending. |
+| 2026-12-16 | Phase 5 moved to READY FOR REVIEW. | Linux database replay and races, unit, lint, type, build, sentinel and disposable browser checks passed with synthetic rules. Developer locking review, CA/owner examples (B1/B2), Q24/B5 activation and a real-Auth manual run remain. |
 
 ### Final planning review
 
@@ -996,7 +1004,7 @@ Both database paths matched 429 catalog entries and the generated types. Seven u
 
 **Decisions still to verify.** Follow B1–B8 for outstanding evidence. In particular, confirm who owns provider accounts, where data may run, how daily off-site backups are funded and operated, the conflicting claims and RTO language, and CA/legal sign-off. Q24, Q25 and Q27–33 recommendations retain their stated approval conditions.
 
-**Current checkpoint.** Phase 4 is in progress. Verify Storage separately before promotion. Earlier manual peer reviews remain open. Phases 5–12 are NOT STARTED.
+**Current checkpoint.** Phase 4 is in progress. Phase 5 is ready for review with synthetic tax and PIN rules only. Verify Storage separately before promotion. Earlier manual peer reviews remain open. Phases 6–12 are NOT STARTED.
 
 **Recommended next task.** Both developers should review the guards and rehearse the human recovery process using [local test instructions](tests/auth/README.md). Record the reviewer and outstanding approvals. Review the [Phase 3 controls](tests/PHASE3.md) and [storefront proposals](tests/PHASE4.md). Continue Phase 4 with page-specific component prompts and design review.
 

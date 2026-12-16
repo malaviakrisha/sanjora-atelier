@@ -6,6 +6,7 @@ import {CatalogueBreadcrumb} from "@/features/catalogue/breadcrumb";
 import {product} from "@/server/store";
 import {Frame,money,Photo,Stock} from "@/features/catalogue/store";
 import {Refresh} from "@/features/catalogue/refresh";
+import {AddToCart} from "@/features/cart/add-to-cart";
 
 export async function generateMetadata({params}:PageProps<"/shop/product/[slug]">){
   const {slug}=await params;
@@ -28,6 +29,7 @@ export default async function Detail({params}:PageProps<"/shop/product/[slug]">)
         <h1 className="text-4xl tracking-tight md:text-5xl">{item.name}</h1>
         <p className="text-2xl">{money(item.price)} <span className="font-sans text-sm">including GST</span></p>
         <Stock count={item.available}/>
+        <AddToCart id={item.id} available={item.available}/>
         <p className="whitespace-pre-line leading-relaxed">{item.description}</p>
         {item.claim&&<p>{item.claim}</p>}
         <Accordion type="multiple" headingLevel={2} defaultValue="details">
