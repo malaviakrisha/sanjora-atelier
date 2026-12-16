@@ -29,6 +29,13 @@ begin
     or exists (select from pg_proc where pronamespace='api'::regnamespace and has_function_privilege('atelier_worker',oid,'execute'))
   then raise exception 'private grant: atelier_worker'; end if;
   for fn in select oid from pg_proc where pronamespace='api'::regnamespace loop
+    if fn='api.payment_engine(text,jsonb)'::regprocedure then
+      assert not has_function_privilege('authenticated',fn,'execute') and not has_function_privilege('anon',fn,'execute');
+      assert has_function_privilege('service_role',fn,'execute');
+      assert (select prosecdef and proowner='atelier_payments'::regrole and 'search_path=pg_catalog'=any(proconfig)
+        from pg_proc where oid=fn);
+      continue;
+    end if;
     if has_function_privilege('anon',fn,'execute') <> (fn in ('api.listings(text)'::regprocedure,
       'api.cart_lookup(uuid[])'::regprocedure,
       'api.discover(text,text,text,bigint,bigint,boolean,text,integer,text)'::regprocedure,
@@ -75,7 +82,7 @@ end $$;
 reset role;
 update auth.sessions set aal='aal2';
 set local role authenticated;
-do $$ begin assert api.owner_access(); end $$;
+do $$ begin assert api.owner_access(); perform api.payment_reviews(); end $$;
 reset role;
 delete from app_private.admin_members;
 set local role authenticated;

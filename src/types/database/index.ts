@@ -79,6 +79,11 @@ export interface PrivateRows {
     provider_message_id: string | null;
     created_at: Date;
   };
+  gateway_checks: {
+    order_id: string;
+    due_at: Date;
+    attempts: number;
+  };
   inventory: {
     product_id: string;
     on_hand: number;

@@ -20,7 +20,7 @@ Start with the decision register and progress tracker. Before implementing a pha
 | 3 | Catalogue and inventory administration | 1, 2 | READY FOR REVIEW | [Local catalogue tests](tests/PHASE3.md) with synthetic listings | Peer and manual review, isolated Storage verification, N1 and B4 for actual publication |
 | 4 | Customer storefront | 3 | IN PROGRESS | [Local discovery and guest browser checks](tests/PHASE4.md) passed | N1/N2, B2–B5 only for affected content, developer prompts for selected components |
 | 5 | Cart and checkout | 1–4 | READY FOR REVIEW | [Local cart, quote, hold and race checks](tests/PHASE5.md) passed with synthetic rules | Developer locking review. B1/B2 before real pricing and serviceability, Q24 sync and B5 retention confirmation |
-| 6 | Razorpay payments | 5 | NOT STARTED | Test Mode capture, duplicate/late handling and recovery evidence | B7 for stable Test URL, B3 for applicable exception wording. Live activation deferred |
+| 6 | Razorpay payments | 5 | IN PROGRESS | [Local payment checks and outstanding evidence](tests/PHASE6.md) | B7 for stable Test URL, B3 for applicable exception wording. Live activation deferred |
 | 7 | Orders and fulfilment | 2, 5, 6 | NOT STARTED | Invoice, credit, single-parcel dispatch, cancellation, disputes and privacy drills | B1–B5 for affected accounting, shipping, claims and privacy rules |
 | 8 | Transactional email | 2, 6, 7 | NOT STARTED | Auth and commerce delivery, PDF, tracking and retry evidence | Local testing complete before domain purchase and Resend configuration. B7 and approved copy |
 | 9 | UI, performance and SEO | 4–8 | NOT STARTED | Written visual, mobile, keyboard, metadata and performance review | N1/N2 for final sign-off, B1–B5 for applicable claims and policies |
@@ -989,6 +989,7 @@ Both PostgreSQL paths matched 471 catalog entries and the regenerated types on L
 | 2026-12-16 | Owner chose design direction A · Rose and ivory (N2, Q25). | Relayed by the requester in the development session on 16 December 2026. Channel and original wording not supplied; keep the owner's written message with the project records. Direction B and the preview switcher were removed. Final sign-off on appearance and text remains pending until owner logo, colours, photography and copy are applied. |
 | 2026-12-16 | Requester authorized Phase 5 local implementation. | Synthetic tax, serviceability and catalogue fixtures only. Q24 account sync and B5 30-day cart expiry are built for review but stay unactivated until confirmed. B1/B2 gate real quotes and coverage. Owner photos follow later under N1. Earlier phase reviews remain pending. |
 | 2026-12-16 | Phase 5 moved to READY FOR REVIEW. | Linux database replay and races, unit, lint, type, build, sentinel and disposable browser checks passed with synthetic rules. Developer locking review, CA/owner examples (B1/B2), Q24/B5 activation and a real-Auth manual run remain. |
+| 2026-12-16 | Requester authorized Phase 6 after reporting implementation of Phases 3–5 by the other developer. | Local Test Mode code and synthetic checks only. Provider evidence and peer review pending. See [Phase 6](tests/PHASE6.md). |
 
 ### Final planning review
 
@@ -1004,7 +1005,7 @@ Both PostgreSQL paths matched 471 catalog entries and the regenerated types on L
 
 **Decisions still to verify.** Follow B1–B8 for outstanding evidence. In particular, confirm who owns provider accounts, where data may run, how daily off-site backups are funded and operated, the conflicting claims and RTO language, and CA/legal sign-off. Q24, Q25 and Q27–33 recommendations retain their stated approval conditions.
 
-**Current checkpoint.** Phase 4 is in progress. Phase 5 is ready for review with synthetic tax and PIN rules only. Verify Storage separately before promotion. Earlier manual peer reviews remain open. Phases 6–12 are NOT STARTED.
+**Current checkpoint.** Phase 6 is in progress. The requester reported successful Phase 2 login and second-developer review and implementation of Phases 3–5 by the other developer. Prior release gates remain as tracked, including Storage verification and synthetic tax and PIN limits. Verify Razorpay Test Mode setup and complete [payment recovery checks](tests/PHASE6.md) before Phase 6 sign-off. Phases 7–12 are NOT STARTED.
 
 **Recommended next task.** Both developers should review the guards and rehearse the human recovery process using [local test instructions](tests/auth/README.md). Record the reviewer and outstanding approvals. Review the [Phase 3 controls](tests/PHASE3.md) and [storefront proposals](tests/PHASE4.md). Continue Phase 4 with page-specific component prompts and design review.
 

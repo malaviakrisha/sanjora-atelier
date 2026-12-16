@@ -127,7 +127,7 @@ export function CartView({ signedIn, initial }: { signedIn: boolean; initial: Ca
           rounding are confirmed at checkout. Items in your cart are not reserved.</p>
       </div>
       {blocked ? <p className="text-sm font-semibold">Resolve the items marked above to continue.</p>
-        : signedIn ? <Link className="inline-block rounded-md bg-[#522c36] px-5 py-3 text-white hover:bg-[#713d4b]" href="/checkout">Continue to checkout</Link>
+        : signedIn ? <a className="inline-block rounded-md bg-[#522c36] px-5 py-3 text-white hover:bg-[#713d4b]" href="/checkout">Continue to checkout</a>
         : <p><Link className="inline-block rounded-md bg-[#522c36] px-5 py-3 text-white hover:bg-[#713d4b]" href="/auth/signin">Sign in to check out</Link>
           <span className="mt-2 block text-sm">This cart is saved in this browser and joins your account cart after you sign in and return here.</span></p>}
     </>}

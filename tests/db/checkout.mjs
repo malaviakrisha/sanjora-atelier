@@ -124,6 +124,30 @@ export async function checkoutRaces(main, connect) {
     assert.ok(totals.holds >= 125 && totals.holds <= 135, "holds " + totals.holds);
     console.log("Checkout races passed: 100 last-unit pairs, 25 overlapping baskets and 10 owner adjustments,",
       totals.holds, "holds");
+    // Reuse a real two-line hold, with separate service sessions at the same barrier.
+    const {rows:[order]} = await main.query(`select id as "order", user_id as buyer, receipt, total_paise::int as amount
+      from app_private.orders o where (select count(*) from app_private.order_items where order_id=o.id)=2
+      and state='awaiting_payment' limit 1`);
+    const pair = (operation, args) => together(main, [one,two].map((db,index) => ({
+      db, buyer:1, work:{ async run(session) {
+        await session.query("set local role service_role");
+        const {rows:[row]}=await session.query("select api.payment_engine($1,$2)->>'state' as state",[operation,args(index)]);
+        return row.state;
+      } },
+    })));
+    assert.deepEqual((await pair("begin",()=>order)).sort(),["creating","new"]);
+    const facts={gateway:"order_concurrent",receipt:order.receipt,amount:order.amount,currency:"INR",
+      status:"captured",captured:true};
+    await main.query("select api.payment_engine('link',$1)",[{order:order.order,facts}]);
+    assert.deepEqual(await pair("capture",index=>({facts:{...facts,payment:"pay_race"+index}})),["done","done"]);
+    assert.deepEqual(await pair("capture",index=>({facts:{...facts,payment:"pay_race"+index}})),["done","done"]);
+    const {rows:[effects]} = await main.query(`select
+      (select count(*)::int from app_private.inventory_movements where order_id=$1) movements,
+      (select count(*)::int from app_private.reservations where order_id=$1 and state='consumed') consumed,
+      (select count(*)::int from app_private.refunds r join app_private.payments p on r.payment_id=p.id
+        where p.order_id=$1 and p.id<>o.accepted_payment_id) refunds from app_private.orders o where id=$1`,[order.order]);
+    assert.deepEqual(effects,{movements:2,consumed:1,refunds:1});
+    console.log("Concurrent provisioning, capture and replay passed");
   } finally {
     await Promise.all([one.end(), two.end(), owner.end()]);
   }

@@ -4,11 +4,14 @@ import { sessionClient, settings } from "@/server/auth/client";
 export async function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const development = process.env.NODE_ENV === "development";
+  const checkout = request.nextUrl.pathname === "/checkout";
   const policy = [
     "default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'",
     "form-action 'self'", "img-src 'self' data:",
     "script-src 'self' 'nonce-" + nonce + "' 'strict-dynamic'" + (development ? " 'unsafe-eval'" : ""),
-    "style-src 'self' 'unsafe-inline'", "connect-src 'self'" + (development ? " ws:" : ""),
+    "style-src 'self' 'unsafe-inline'", "connect-src 'self'" + (development ? " ws:" : "")
+      + (checkout ? " https://api.razorpay.com https://checkout.razorpay.com" : ""),
+    checkout ? "frame-src https://api.razorpay.com https://checkout.razorpay.com" : "frame-src 'self'",
   ].join("; ");
   request.headers.set("Content-Security-Policy", policy);
   const next = () => NextResponse.next({ request: { headers: request.headers } });

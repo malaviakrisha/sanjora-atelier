@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { money } from "@/lib/money";
+import { Payment } from "./payment";
 import type { Address, BasketLine, CartLine, Hold, Quote } from "@/lib/validation/checkout";
 import { quoteCheckout, readCheckoutStatus, releaseCheckout, reserveCheckout } from "./actions";
 import { lineProblem, useCart } from "./cart-view";
@@ -65,7 +66,7 @@ function remaining(expiresAt: string | null, now: number) {
   return Math.max(0, Math.floor((Date.parse(expiresAt) - now) / 1000));
 }
 
-export function CheckoutView({ addresses, initial }: { addresses: Address[]; initial: CartLine[] }) {
+export function CheckoutView({ addresses, initial, payments }: { addresses: Address[]; initial: CartLine[]; payments: boolean }) {
   const { lines } = useCart(true, initial);
   const [shippingId, setShipping] = useState(addresses[0]?.id ?? null);
   const [billingId, setBilling] = useState<string | null>(null);
@@ -88,15 +89,11 @@ export function CheckoutView({ addresses, initial }: { addresses: Address[]; ini
     return () => { live = false; };
   }, [basket, shippingId, billingId, hold]);
 
-  // Restore a live hold from this tab after a reload. The server decides whether it has
-  // expired. An ended hold is forgotten so a later visit starts a fresh checkout.
+  // Restore the backend outcome even if capture arrived after the reservation expired.
   useEffect(() => {
     const order = saved()?.order;
     if (order) void readCheckoutStatus(order).then(r => {
-      if (r.hold?.state === "awaiting_payment" && r.hold.hold === "held") return setHold(r.hold);
-      remember(null);
-      if (r.hold?.state === "expired") setMessage("Your previous reservation expired. No payment was taken.");
-      if (r.hold?.state === "cancelled") setMessage("Your previous checkout was cancelled.");
+      if (r.hold) setHold(r.hold);
     });
   }, []);
 
@@ -142,17 +139,18 @@ export function CheckoutView({ addresses, initial }: { addresses: Address[]; ini
   if (hold) {
     const live = hold.state === "awaiting_payment" && hold.hold === "held";
     return <section aria-labelledby="hold-title" className="space-y-4 font-sans">
-      <h1 id="hold-title" className="font-serif text-4xl">{live ? "Your items are reserved" : "Reservation ended"}</h1>
+      <h1 id="hold-title" className="font-serif text-4xl">{live ? "Your items are reserved"
+        : hold.state === "confirmed" ? "Order confirmed" : hold.state === "payment_review" ? "Payment under review" : "Reservation ended"}</h1>
       <p>Order reference <span className="font-mono">{hold.order.slice(0, 8)}</span> · Total {money(hold.total)}</p>
       {live ? <>
         <p role="timer" aria-live="off">Reserved for {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} more.</p>
-        <p className="text-sm">Payment is not available in this preview. The reservation ends automatically and
-          your items return to stock.</p>
+        {payments ? <Payment order={hold.order}/> : <p>Test payments are unavailable. Your reservation expires automatically.</p>}
         <button type="button" disabled={pending} onClick={cancel}
           className="border border-current/30 bg-transparent text-inherit hover:bg-black/5">Cancel checkout</button>
       </> : <>
         <p role="status">{hold.state === "cancelled" ? "You cancelled this checkout." : hold.state === "expired"
-          ? "The 15-minute reservation expired. No payment was taken." : "Status: " + hold.state}</p>
+          ? "Your reservation expired. If debited, wait for confirmation before retrying."
+          : hold.state === "confirmed" ? "Payment received." : "Please wait for a payment update before trying again."}</p>
         <button type="button" onClick={restart}>Start a new checkout</button>
       </>}
       <p role="status" className="min-h-5 text-sm">{message}</p>

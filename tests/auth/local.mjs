@@ -1,5 +1,6 @@
 // Windows-only disposable local stack. Never use project credentials.
 import { storage } from "./catalogue.mjs";
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { createServer, request } from "node:http";
@@ -106,13 +107,29 @@ export async function localAuth({client,port,bin,freePort,migrations}) {
       PGRST_JWT_SECRET:secret,PGRST_SERVER_HOST:"127.0.0.1",PGRST_SERVER_PORT:String(rest),
     });
     await ready(base(rest),api);
+    const webhookSecret=random(), jobSecret=random();
     const app=launch(process.execPath,["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",String(appPort)],{
+      RAZORPAY_KEY_ID:manual?"":"rzp_test_synthetic",RAZORPAY_ACCOUNT_ID:"synthetic",
+      RAZORPAY_KEY_SECRET:random(), RAZORPAY_WEBHOOK_SECRET:webhookSecret,JOB_SECRET:jobSecret,
       APP_ENV:"local",APP_ORIGIN:site,NEXT_TELEMETRY_DISABLED:"1",
       SUPABASE_URL:base(proxy),SUPABASE_PUBLISHABLE_KEY:token(secret,"anon"),
       SUPABASE_SECRET_KEY:serviceKey,AUTH_RATE_SECRET:random(),
     });
     await ready(site+"/auth/signin",app);
     if (!manual) {
+      const job=site+"/api/maintenance/payments";
+      assert.equal((await fetch(job,{method:"POST"})).status,401);
+      assert.equal((await fetch(job,{method:"POST",headers:{authorization:"Bearer "+jobSecret}})).status,204);
+      const body=JSON.stringify({event:"payment.captured",account_id:"synthetic",entity:"event",
+        payload:{payment:{entity:{id:"pay_one",order_id:"order_one",amount:100,currency:"INR",status:"captured",captured:true}}}});
+      const send=signature=>fetch(site+"/api/razorpay/webhook",{method:"POST",body,
+        headers:{"x-razorpay-event-id":"synthetic1","x-razorpay-signature":signature}});
+      assert.equal((await send("bad")).status,401);
+      const signed=createHmac("sha256",webhookSecret).update(body).digest("hex");
+      assert.equal((await send(signed)).status,204);
+      assert.equal((await send(signed)).status,204);
+      assert.deepEqual((await client.query("select state from app_private.webhook_events")).rows,[{state:"pending"}]);
+      console.log("Local payment endpoints passed with synthetic credentials");
       const {checkEmptyStore}=await import("./storefront.mjs");
       await checkEmptyStore(site,offline=>{discoveryUnavailable=offline;},setDiscoveryLatency);
       if(process.argv.includes("--empty-store")) return;

@@ -287,6 +287,8 @@ export async function journey(owner,site){
   assert.equal(await guest.getByRole("navigation",{name:"Design preview"}).count(),0);
   await guest.getByRole("link",{name:/Test ring/}).first().click();
   await guest.waitForURL("**/shop/product/test-ring");
+  // The clicked listing can leave the pointer inside the new image. Exercise an actual pointer entry.
+  await guest.getByRole("heading",{name:"Test ring"}).hover();
   await guest.getByRole("img",{name:"Synthetic test swatch"}).hover();
   await loupe.waitFor();
   await guest.getByRole("heading",{name:"Test ring"}).hover();

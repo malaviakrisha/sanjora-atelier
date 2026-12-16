@@ -21,7 +21,7 @@ export function Frame({children,groups}:{children:ReactNode;groups?:Group[]}){
     <CataloguePending fallback={<CatalogueLoading/>} header={
     <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-b border-current/20 px-5 py-4">
       <Link href="/" className="text-2xl tracking-tight">Sanjora Atelier</Link>
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 max-w-full items-center gap-4">
         <ExpandableSearchBar action="/shop" placeholder="Search jewellery" className="font-sans"/>
         <Link href="/cart" className="py-3 font-sans text-sm underline-offset-4 hover:underline">Cart</Link>
       </div>
