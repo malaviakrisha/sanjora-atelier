@@ -1,8 +1,8 @@
 # Sanjora Atelier implementation plan
 
-**Baseline approved · Decisions updated 15 December 2026 · Phase 0 authorized, not started**
+**Baseline approved · 16 December 2026 · Phase 2 local implementation ready for review**
 
-Sanjora Atelier sells everyday silver and anti-tarnish fashion jewellery in India. This plan records the developer's answers to Q1–Q40 and the work still requiring business, accountant (CA) or legal confirmation. Two developers share delivery and review. The owner controls business policy, spending and launch. Phase 0 has approval to start separately. This documentation update implements no phase.
+Sanjora Atelier sells everyday silver and anti-tarnish fashion jewellery in India. This plan records the developer's answers to Q1–Q40 and the work still requiring business, accountant (CA) or legal confirmation. Two developers share delivery and review. The owner controls business policy, spending and launch.
 
 ## Reading and maintaining this plan
 
@@ -14,9 +14,9 @@ Start with the decision register and progress tracker. Before implementing a pha
 
 | Phase | Name | Technical dependencies | Current status | Completion evidence | Outstanding gate |
 |---|---|---|---|---|---|
-| 0 | Requirements, architecture and setup | Baseline approved | NOT STARTED | Reproducible strict build, compatible versions, manual PR workflow | Local work authorized. B7 for external accounts or spend |
-| 1 | Database and security foundation | 0 | NOT STARTED | Replayed migrations, grants, invariant and isolation results | Isolated database |
-| 2 | Authentication and authorization | 1 | NOT STARTED | Two-user isolation, local auth/link tests, supervised owner recovery rehearsal | Real sender tests deferred until local testing finishes, real enrolment needs B7 and named operators |
+| 0 | Requirements, architecture and setup | Baseline approved | READY FOR REVIEW | Local checks passed. Requester verified http://127.0.0.1:3000 on 16 December 2026 | Peer review pending. Remote CI and Heroku deferred by requester |
+| 1 | Database and security foundation | 0 | READY FOR REVIEW | [Local database verification](src/server/db/README.md) passed on 16 December 2026 | Developer baseline approval and peer review pending |
+| 2 | Authentication and authorization | 1 | READY FOR REVIEW | [Local browser and database checks](tests/auth/README.md) passed with synthetic identities | Peer review and human rehearsal pending. B5/B7 before real use, delivery in P8 |
 | 3 | Catalogue and inventory administration | 1, 2 | NOT STARTED | Multi-category listings, sizes, tags and movement audit tested | N1 and B4 for actual publication |
 | 4 | Customer storefront | 3 | NOT STARTED | Search, collection filters, stock freshness, accessible discovery | N1/N2, B2–B5 only for affected content, developer prompts for selected components |
 | 5 | Cart and checkout | 1–4 | NOT STARTED | Cart merge, inclusive quote, intent replay and last-unit race results | B1/B2 before real pricing and serviceability, Q24 retention confirmation |
@@ -124,11 +124,11 @@ Technical references originally checked on 5 December 2026. Hosting and recovery
 
 | Component | Verified basis and proposed compatibility check |
 |---|---|
-| Runtime and framework | Next's support table lists 16.x as supported. Its installation guide requires Node ≥20.9 and its v16 guide TypeScript ≥5.1. Select a patched stable Next 16 release, matched stable React and React DOM 19.2-compatible versions from its peer ranges, matching type packages, and Node 24 LTS subject to the selected Heroku buildpack. The App Router bundles React features selected by Next. Avoid independently pinning React canaries. [Next support](https://nextjs.org/support-policy) · [Next 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16) · [Installation](https://nextjs.org/docs/app/getting-started/installation) · [Node releases](https://nodejs.org/en/about/previous-releases) · [Heroku Node support](https://devcenter.heroku.com/articles/nodejs-support) |
-| Styling and types | Tailwind 4 with its documented PostCSS integration, strict TypeScript from the supported peer range, ESLint CLI with matching Next config. Check Tailwind's modern browser baseline against owner-supported devices. Use Zod for form, action and webhook envelope boundaries. [Tailwind Next guide](https://tailwindcss.com/docs/installation/framework-guides/nextjs) · [Browser support](https://tailwindcss.com/docs/compatibility) · [Zod](https://zod.dev/) |
+| Runtime and framework | Next's support table lists 16.x as supported. Its installation guide requires Node ≥20.9 and its v16 guide TypeScript ≥5.1. Select a patched stable Next 16 release, matched stable React and React DOM 19.3 versions from its peer ranges, matching type packages, and Node 24 LTS subject to the selected Heroku buildpack. The App Router bundles React features selected by Next. Avoid independently pinning React canaries. [Next support](https://nextjs.org/support-policy) · [Next 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16) · [Installation](https://nextjs.org/docs/app/getting-started/installation) · [Node releases](https://nodejs.org/en/about/previous-releases) · [Heroku Node support](https://devcenter.heroku.com/articles/nodejs-support) |
+| Styling and types | Tailwind 4 with its documented PostCSS integration, strict TypeScript from the supported peer range, ESLint CLI with matching Next plugin. Check Tailwind's modern browser baseline against owner-supported devices. Use Zod for form, action and webhook envelope boundaries. [Tailwind Next guide](https://tailwindcss.com/docs/installation/framework-guides/nextjs) · [Browser support](https://tailwindcss.com/docs/compatibility) · [Zod](https://zod.dev/) |
 | Supabase | Managed PostgreSQL version is project-specific. Record server major and use compatible database tools, stable `@supabase/supabase-js` v2 and its documented `@supabase/ssr` pairing, including actual package stability status. Use supported signatures and publishable/secret keys where available. Validate cookie refresh, MFA, grants, migrations and type generation together. [SSR client guide](https://supabase.com/docs/guides/auth/server-side/nextjs) · [API keys](https://supabase.com/docs/guides/getting-started/api-keys) |
 | Integrations and tools | Use hosted Razorpay Standard Checkout, Orders/Payments/Refunds APIs, Resend SMTP/HTTPS, native Node cryptography or provider verification helpers. Native fetch suffices for narrow REST calls. Use Node's test runner for compiled TS units, SQL assertions with separate sessions, Playwright for browser flows and axe-core for accessibility. No ORM, external search or queue. |
-| Phase 0 version gate | Read current vendor support policies, peer/engine ranges, release notes, security advisories and licences. Select stable patches and lockfile, record exact versions here, reproduce clean install, strict type check, ESLint and production build on Node 24. Check Test Mode integrations in their phases. Codex may choose compatible versions within the approved stack. Escalate major dependencies, new services and architectural changes. No compatibility run has happened yet. |
+| Phase 0 version gate | Read current vendor support policies, peer/engine ranges, release notes, security advisories and licences. Select stable patches and lockfile, record exact versions here, reproduce clean install, strict type check, ESLint and production build on Node 24. Check Test Mode integrations in their phases. Codex may choose compatible versions within the approved stack. Escalate major dependencies, new services and architectural changes. |
 
 | Cost class | Commercial use, price and limits | Project response |
 |---|---|---|
@@ -141,6 +141,49 @@ Technical references originally checked on 5 December 2026. Hosting and recovery
 | Business expenses | Domain registration and renewal, carrier and packaging costs, merchant fees, taxes, backup media and professional review depend on owner choices. Domain pricing depends on TLD, registrar and renewal year. | Obtain an actual renewal-inclusive quote. Confirm an existing mailbox can receive customer replies; Resend transactional sending does not supply a staffed support service. |
 
 **Budget decision.** Use Supabase Free including production, Resend Free and GitHub Free. The intended Heroku starting cost is covered by available student credits. Monthly maximum and overages are pending B7. Request permission for every upgrade, paid licence, additional service and paid hosting transition. Recheck before credits expire. The business is proposed to pay subscriptions and agree developer maintenance fees in writing.
+
+### Phase 0 local setup and verification
+
+On 16 December 2026 the root contained the two planning documents and Git metadata. There was no existing package manifest, application or CI workflow. Git checks were skipped under Q4. B1–B8 above list responsible parties and affected phases. Developers review technical choices before merge. B7 requires owner confirmation before provisioning or spending.
+
+| Locked component | Licence | Compatibility and purpose |
+|---|---|---|
+| Node 24.24.0 and npm 11.21.3 | MIT with bundled notices and Artistic-2.0 respectively | npm requires Node ^20.17 or ≥22.9. Heroku lists Node 24 support through 30 April 2028. Verify exact buildpack patch availability before staging. |
+| Next 16.5.2, React and React DOM 19.3.1 | MIT | Node ≥20.9. Next accepts React 19 and DOM requires React ^19.3.1. Check [release history](https://github.com/vercel/next.js/releases) and [security advisories](https://github.com/vercel/next.js/security/advisories) before promotion. |
+| TypeScript 6.0.3, @types/node 24.19.5, @types/react 19.3.4, @types/react-dom 19.3.0 | Apache-2.0 for TypeScript, MIT for types | TypeScript requires Node ≥14.17. DOM types require React types ^19.3.0. Strict app checks and generated route types. |
+| Tailwind CSS and @tailwindcss/postcss 4.3.5, PostCSS 8.5.35 | MIT | Tailwind 4 PostCSS integration. PostCSS supports Node ≥14 on modern lines. |
+| ESLint 10.17.0, @next/eslint-plugin-next 16.5.2, typescript-eslint 8.76.0 | MIT | Node ≥24 on this line. Parser supports ESLint 10 and TypeScript ≥4.8.4 and <6.1. Full Next preset brings React, import and JSX accessibility plugins whose peer ranges stop at [retired ESLint 9](https://eslint.org/version-support/). Use Next recommended and Core Web Vitals plus TypeScript recommended rules directly. Revisit those additional checks before storefront work. |
+| [checkout 7.0.1](https://github.com/actions/checkout/releases) and [setup-node 7.2.0](https://github.com/actions/setup-node/releases) | MIT | Pinned to commit IDs in the manual workflow. No saved checkout credentials, package cache, secrets, artifacts or deploy job. |
+
+Keep third-party notices. Review redistribution obligations before shipping binaries or modified dependencies, especially native image libraries (LGPL), Lightning CSS (MPL) and caniuse-lite data (CC BY). The private application has no public licence grant. Recheck the lockfile, advisory status and maintained release lines with each upgrade. Future integrations remain uninstalled.
+
+**Reproduce locally.** Use the pinned Node and npm above. In this Windows workspace the isolated tools can be selected for one PowerShell session with the following line. Other clean copies can use a version manager with `.nvmrc` and the declared npm version.
+
+```powershell
+$env:Path="$PWD\.tools\node_modules\node-win-x64\bin;$PWD\.tools\node_modules\.bin;$env:Path"
+```
+
+```powershell
+node --version
+npm.cmd --version
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+npm.cmd ci --ignore-scripts --strict-peer-deps
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+$env:SUPABASE_SECRET_KEY="synthetic-sentinel-phase0"
+npm.cmd run build
+npm.cmd run check:client
+npm.cmd start -- -H 127.0.0.1
+```
+
+Use a clean session with synthetic data only. Open http://127.0.0.1:3000 and expect the Sanjora Atelier opening notice. Stop with Ctrl+C. Use `npm.cmd run dev` for development. With environment variables unset, `node next.config.mjs` exercises the missing APP_ENV error directly without loading local files. The sentinel check scans static assets and prerendered output. Repeat for each new private integration.
+
+**Configuration.** Set APP_ENV independently of NODE_ENV at build and start. Use local with an HTTP loopback APP_ORIGIN, staging with a separate HTTPS test origin and production with the approved HTTPS origin. Supply the exact origin without path or trailing slash. Next configuration validates syntax and environment class. B7 must establish the exact host allowlist before remote setup. Future names in `.env.example` are reserved. Validate each service's required values and account identity before activation, including separate Test and Live payment keys. No real keys for local checks or CI. Keep migration credentials out of the web runtime.
+
+**Local evidence, 16 December 2026.** A clean dependency install with lifecycle scripts disabled passed strict peer resolution. The release build produced a static home page. Checked 22 output files and the served HTML without finding the synthetic secret. A temporary local production server returned HTTP 200 for the opening page and stylesheet with the expected Tailwind utility. Loading the config directly without APP_ENV failed with `Missing or invalid APP_ENV`. No remote CI, account, Heroku build, Git revision check or visual browser review was performed. Remaining risks include exact buildpack availability, hosted origin approval and the narrower lint coverage above.
+
+**Review and budget.** A human may manually dispatch the Linux check on a reviewed revision within approved quota. One job has a 15-minute timeout. No automatic runs or paid overages authorized. Retain the other developer's manual PR approval and Q34–35 release gates. As an illustration at published prices, one Basic dyno is $7/month and two are $14/month. If the full $13/month student offer applies, that leaves $0 or $1 respectively before other charges. After expiry budget the full price. Confirm remaining eligibility and get spending approval first. No service was provisioned.
 
 ## Architecture and access boundaries
 
@@ -552,12 +595,12 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Dependencies.** None.  
 **Blocking business decisions.** None for local setup. B7 before purchases, external accounts or public staging.
 
-- [ ] Inspect the root again and record any work since this baseline. Classify each open decision with owner and due phase.
-- [ ] Check exact package engines, peer dependencies, support dates, advisories and commercial terms. Enter an exact version and licence matrix here.
-- [ ] Set up the approved App Router skeleton, strict TypeScript, Tailwind and ESLint; run a clean production build.
-- [ ] Define local/non-production/production configuration and validate missing/wrong-environment values. Add ignored local env files and a placeholder-only `.env.example`.
-- [ ] Document the private two-developer workflow, manual PR review, approved CI limits and release responsibilities. The requester will commit the plan and AGENTS.md. Seek permission for each agent Git operation.
-- [ ] Review cost scenarios, ownership, decision deadlines and the locked dependency choices. Record approvals without filling unanswered policies.
+- [x] Inspect the root again and record any work since this baseline. Classify each open decision with owner and due phase.
+- [x] Check exact package engines, peer dependencies, support dates, advisories and commercial terms. Enter an exact version and licence matrix here.
+- [x] Set up the approved App Router skeleton, strict TypeScript, Tailwind and ESLint; run a clean production build.
+- [x] Define local/non-production/production configuration and validate missing/wrong-environment values. Add ignored local env files and a placeholder-only `.env.example`.
+- [x] Document the private two-developer workflow, manual PR review, approved CI limits and release responsibilities. The requester will commit the plan and AGENTS.md. Seek permission for each agent Git operation.
+- [x] Review cost scenarios, ownership, decision deadlines and the locked dependency choices. Record approvals without filling unanswered policies.
 
 **Expected files/modules.** Root package manifest/lockfile, TypeScript, Next, PostCSS and ESLint config, minimal `src/app`, `.gitignore`, `.env.example`, CI workflow and this plan.  
 **Database changes.** None.  
@@ -579,12 +622,12 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Dependencies.** Phase 0.  
 **Blocking business decisions.** None for the base schema. B1/B5 gate final statutory fields and retention jobs.
 
-- [ ] Create versioned migrations for the revised data dictionary, including catalogue groups, checkout aliases, allocation attempts, stock movements, private fiscal records and gated supporting data.
-- [ ] Add FK/index coverage, money/quantity checks, unique business keys, state checks and immutable snapshot protections. Exercise an invalid fixture for each.
-- [ ] Revoke default grants/function execution; enable RLS for all app tables and define the exposed API schema, private routines and named runtime privileges.
-- [ ] Generate database types and fixtures for customers A/B and two assurance levels. Keep production identities and credentials out of fixtures.
-- [ ] Rebuild from empty and upgrade a populated fixture; compare resulting schema, effective privileges and constraint failures.
-- [ ] Record privilege matrices and backup scopes for schema, Auth and Storage. Defer business-specific functions to their feature phase with deny-by-default grants.
+- [x] Create versioned migrations for the revised data dictionary, including catalogue groups, checkout aliases, allocation attempts, stock movements, private fiscal records and gated supporting data.
+- [x] Add FK/index coverage, money/quantity checks, unique business keys, state checks and immutable snapshot protections. Exercise an invalid fixture for each.
+- [x] Revoke default grants/function execution; enable RLS for all app tables and define the exposed API schema, private routines and named runtime privileges.
+- [x] Generate database types and fixtures for customers A/B and two assurance levels. Keep production identities and credentials out of fixtures.
+- [x] Rebuild from empty and upgrade a populated fixture; compare resulting schema, effective privileges and constraint failures.
+- [x] Record privilege matrices and backup scopes for schema, Auth and Storage. Defer business-specific functions to their feature phase with deny-by-default grants.
 
 **Expected files/modules.** `supabase/config.toml`, `supabase/migrations`, `src/server/db`, `src/types/database`, `tests/db`.  
 **Database changes.** Base dictionary, grants, constraints and indexes. Tighten policy-dependent constraints only after approval.  
@@ -598,6 +641,12 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Approvals.** Developer approves migration baseline; owner/legal decision required only for disputed retention or invoice fields.  
 **Risks and rollback.** In isolation restore the prior fixture and replay. For later production, use expand/contract and reviewed forward repairs.
 
+**Local verification, 16 December 2026.** Two migrations create all 30 private tables, seed six categories and eight collections as unpublished and configure an empty API schema. The [permission and recovery report](src/server/db/README.md) includes setup and the effective role matrix. The [test runner](tests/db/run.mjs) uses isolated PostgreSQL 17.12 and PostgREST 16.8. Its separate lockfile pins pg 8.23.1 and the Windows PostgreSQL binary package. No web runtime dependency was added.
+
+- Clean replay and populated upgrade agreed on 410 catalog entries, privileges and generated types. Tested FK indexes, seven privilege checks per table for five roles, default denial under temporary RLS probe grants and negative integrity cases. An initial failure exposed an audit trigger that allowed edits with no mutable fields. Corrected before handover and retested actor unlinking and checkout aliases.
+- Local HTTP discovery, reads and inserts checked as anonymous, buyers A and B, and an owner at AAL1 and AAL2. Private relations are absent and the private schema is rejected. Synthetic roles and claims do not verify real Supabase authentication. No hosted access or Storage policies tested. No application RPCs granted.
+- Transition functions, provider-specific validation, publication, reserved-stock checks, reconciliation, tax rules and authorized erasure remain in their feature phases. The schema alone cannot authorize transactions. B1/B5 still apply. Verify managed PostgreSQL version and role permissions before any hosted use.
+
 ### Phase 2 — Authentication and authorization
 
 **Objective.** Establish verified customer identity and an independently protected owner account.  
@@ -606,11 +655,11 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Dependencies.** Phase 1.  
 **Blocking business decisions.** B5 for the proposed age rule. B7 for actual administrator email, named recovery operators and later real sender setup.
 
-- [ ] Set exact redirect allowlists and require email verification. Exercise verification/reset in isolation using controlled links. Record real SMTP delivery as pending P8.
-- [ ] Implement server-only cookie exchange/refresh, sign-in/out and password change. Verify expired/reused links and generic recovery responses.
-- [ ] Add profile onboarding and self-only read/write guards. Test direct object access for A and B at the action and database layers.
-- [ ] Rehearse the Q30/Q38 two-person bootstrap, two TOTP devices, factor replacement and loss of both devices with test identities. Require current membership, AAL2 and revocation checks in admin actions and direct RPCs.
-- [ ] Apply provider throttling, shared account/IP controls where needed and audit recovery events. Rehearse factor loss/revocation in non-production.
+- [x] Set exact redirect allowlists and require email verification. Exercise verification/reset in isolation using controlled links. Record real SMTP delivery as pending P8.
+- [x] Implement server-only cookie exchange/refresh, sign-in/out and password change. Verify expired/reused links and generic recovery responses.
+- [x] Add profile onboarding and self-only read/write guards. Test direct object access for A and B at the action and database layers.
+- [x] Rehearse the Q30/Q38 two-person bootstrap, two TOTP devices, factor replacement and loss of both devices with test identities. Require current membership, AAL2 and revocation checks in admin actions and direct RPCs. Synthetic custody simulation only. Human review pending.
+- [x] Apply provider throttling, shared account/IP controls where needed and audit recovery events. Rehearse factor loss/revocation in non-production.
 
 **Expected files/modules.** `src/app/auth`, `src/app/account`, `src/proxy.ts`, `src/server/auth`, Auth DB functions, mail templates and auth tests.  
 **Database changes.** Self-profile RPC/policies, owner membership and MFA guard functions, rate windows and access audit.  
@@ -623,6 +672,13 @@ Each card describes work to perform after its phase is authorized. Apply the two
 **Manual verification.** Use two private browsers, exchange login/recovery links, challenge owner, sign out and repeat a protected read.  
 **Approvals.** Developer reviews guards. Owner confirms recovery custody before production enrolment.  
 **Risks and rollback.** Lock down admin access if MFA fails. Revert the session integration and restore supervised access with an auditable recovery procedure.
+
+**Phase 2 local evidence, 16 December 2026.** The [Windows setup and verification guide](tests/auth/README.md) covers reproducibility and human checkpoints. The local harness builds Supabase Auth 2.199.0 with a Windows listener, captures synthetic messages via Mailpit and uses PostgreSQL 17.12, PostgREST 16.8 and Chrome. Run `npm.cmd run build` then `npm.cmd run dev:auth` to serve the build on port 3100 with the test mailbox on 8100. Do not enter production data. Each run starts a fresh isolated database. Remote CI, hosted Supabase, Heroku and paid services remain deferred.
+
+- [Server actions](src/server/auth/actions.ts) and [proxy](src/proxy.ts) implement same-origin form submission, private cookies, refresh and dynamic account checks. Confirmation and reset links open forms. Only a submitted email code performs an exchange. Password changes use the recovery flow. The account and owner pages are dynamic. The opening page stays static.
+- [Auth migration](supabase/migrations/20261216000300_auth.sql) grants authenticated callers four guarded operations and reserves rate limiting for a separate server credential. Raw tables remain private. Auth applies RLS to users, sessions and factors. The non-login routine role gets caller-scoped read policies. Validate managed schema ownership and migration rights before hosted deployment. Local PostgreSQL permits policies that a hosted migration role may not be allowed to create.
+- Clean and populated replays agree on 417 catalog entries, grants and generated row types. Browser tests cover two separate customers, confirmation, profile isolation, concurrent refresh after advancing cached expiry, global sign-out, expired and reused recovery codes, password reset and fresh sign-in. Tested AAL1 denial, two device enrollments, backup login, replacement, suspended membership, simulated loss of both factors and re-enrollment. The fixture uses synthetic witness IDs. No actual identity verification, operator approval or production enrollment occurred.
+- Local checks include strict types, ESLint, three environment tests, production build, 25-file synthetic secret scan and an npm audit of the new runtime packages. Git checks were skipped under Q4. Human reviewers still need to check the guard code and recovery process, review real hosting permissions and confirm B5/B7. Verify trusted proxy settings and delivery quotas before external testing.
 
 ### Phase 3 — Product and inventory administration
 
@@ -891,7 +947,7 @@ Each card describes work to perform after its phase is authorized. Apply the two
 
 ## Implementation rules, change log and handover
 
-1. **Q1–6.** Read this plan and [AGENTS.md](AGENTS.md) before changes. Baseline and Phase 0 authorized. Subsequent phases require separate explicit approval. Codex may select compatible versions, structure, conventions and ordinary implementation details in scope. Major dependencies, new services, architectural changes or reduced security require developer review and explicit permission.
+1. **Q1–6.** Read this plan and [AGENTS.md](AGENTS.md) before changes. Baseline and Phases 0–2 authorized. Subsequent phases require separate explicit approval. Codex may select compatible versions, structure, conventions and ordinary implementation details in scope. Major dependencies, new services, architectural changes or reduced security require developer review and explicit permission.
 2. **Decisions.** Preserve approved requirements. Record proposed changes, impact on security, data and cost, approver and date. Obtain owner approval for business policy, prices, stock corrections, out-of-policy refunds, customer-data changes, deletions, planned downtime and all spending. A documented automatic policy covers its normal transactions. The owner may handle routine in-policy refunds independently after launch.
 3. Keep changes small and related. Preserve existing work, use native stack capabilities, keep real secrets outside Git and retain security controls in tests. Use synthetic data for testing and genuine provider integration to verify production features.
 4. Run applicable linting, type checking, build and tests. Report failures, skipped checks and their consequences verbatim enough to reproduce. Mark a task complete only after verification.
@@ -905,6 +961,12 @@ Each card describes work to perform after its phase is authorized. Apply the two
 | 2026-12-05 | Planning baseline created in an initially empty root. No implementation milestone has been started. | Owner brief, directory inspection and linked official documentation. Approval was pending on this date. Superseded by Q1 below. |
 | 2026-12-15 | Q1–Q40 recorded. Baseline and Phase 0 approved. Two developers, manual reviews, Heroku, inclusive ₹500 threshold, updated catalogue, stock, financial and release controls. | Supplied developer answers. Recommendations, missing owner details and CA/legal approvals remain visible in B1–B8. Documentation only. |
 | 2026-12-15 | Domain purchase, Resend setup and Razorpay Live are postponed until after local testing. Razorpay Test Mode stays in Phase 6. | Q40. Local Auth flows in P2, actual SMTP in P8, production smoke in P11. Requester handles Git publication. |
+| 2026-12-16 | Phase 0 moved from NOT STARTED to IN PROGRESS under the developer’s start request. | Inspected root directly. Local foundation, version matrix, environment tests and manual CI workflow added. Reviewer pending. |
+| 2026-12-16 | Phase 0 moved to READY FOR REVIEW. No schema, provider or deployment changes. | Windows, Node 24.24.0 and npm 11.21.3. Clean strict-peer install, audit (zero reported vulnerabilities), lint, route generation, strict types, three configuration tests and production build passed. Reviewer pending. |
+| 2026-12-16 | Requester confirmed Phase 0 in the local browser and deferred remote CI and Heroku. Phase 1 moved from NOT STARTED to IN PROGRESS under explicit developer authorization. | Local database testing only. No approval inferred for hosting or peer sign-off. Git inspection skipped under Q4. |
+| 2026-12-16 | Phase 1 moved to READY FOR REVIEW. | Both database paths and local HTTP tests passed. Lint, strict types, three environment tests, production build and 22-file secret scan passed. Manual reviewer pending. |
+| 2026-12-16 | Phase 2 moved from NOT STARTED to IN PROGRESS on the developer’s request. | Authorized local work only. No approval implied for earlier peer reviews, new business rules or external provisioning. |
+| 2026-12-16 | Phase 2 moved to READY FOR REVIEW. | Local Chrome, Auth, database and build checks recorded on the phase card. Reviewer pending. Real delivery and human custody remain separate checks. |
 
 ### Final planning review
 
@@ -920,9 +982,9 @@ Each card describes work to perform after its phase is authorized. Apply the two
 
 **Decisions still to verify.** Follow B1–B8 for outstanding evidence. In particular, confirm who owns provider accounts, where data may run, how daily off-site backups are funded and operated, the conflicting claims and RTO language, and CA/legal sign-off. Q24, Q25 and Q27–33 recommendations retain their stated approval conditions.
 
-**Current checkpoint.** Planning baseline approved on 15 December 2026. All 13 phases are NOT STARTED. This revision records decisions only. The requester will publish the documentation through Git.
+**Current checkpoint.** Phase 2 local Auth is ready for developer review. Earlier manual peer reviews remain open. Phases 3–12 are NOT STARTED.
 
-**Recommended next task.** Begin the authorized Phase 0 as a separate task. Inspect files and coordinate branch permissions first. Pin a compatible Heroku toolchain and validate local setup. Subsequent phases require separate approval.
+**Recommended next task.** Both developers should review the guards and rehearse the human recovery process using [local test instructions](tests/auth/README.md). Record the reviewer and outstanding approvals. Phase 3 needs separate authorization.
 
 ## Lightswind component selection
 

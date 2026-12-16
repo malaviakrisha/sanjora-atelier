@@ -1,0 +1,10 @@
+{
+  "name": "atelier-db-tests",
+  "private": true,
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/windows-x64": "17.12.0-beta.19"
+  }
+}
