@@ -17,6 +17,8 @@ These are working layout comparisons. The shared Shop and Help flyouts use the [
 2. Open Shop with Arrow Down. Escape should restore focus. Switch to Help and use Privacy. Tap outside to dismiss the open menu. Inspect /sitemap.xml. The published product URL appears only while eligible. After the inventory adjustment the open guest tab should change from five to four without a manual reload. After archive the direct product and photo routes must return no listing content. Public copies already downloaded cannot be recalled.
 3. Inspect footer destinations. Draft notices must be visible. No real PIN estimate is supplied. Review the [database tests](db/storefront.sql) for pagination, duplicate memberships, hidden groups, availability and search limits.
 
+On the home page, Shop by category lists each visible category as a link. With a mouse, hovering a row shows the photo of that category's first Featured product beside the pointer without covering the name. Tab through the rows and the photo should appear beside the focused row. At 320 px each row shows a small thumbnail instead, and tapping opens the category. A category without published products shows no photo.
+
 On the product page, Details starts open and Delivery and cancellation starts closed. Tab from Details should reach Delivery and cancellation without entering the closed links. Use Enter or Space to toggle each section, and the arrow keys, Home and End to move between them. Both sections can stay open together.
 
 On the product page, hover over the photo to try Lens. On touch, tap **Zoom**, then tap a point on the photo. With focus on **Zoom**, use the arrow keys to move the lens and Escape to close it.
