@@ -257,3 +257,13 @@
   .collections a:is(:hover,:focus-visible) strong { transform:translateX(8px); }
   .collections a:is(:hover,:focus-visible) .collectionArrow { transform:rotate(8deg); }
 }
+
+/* Dummy material studies: deliberately never attached to a price or product link. */
+.editorialCover [data-hero-photo] {inset:0;width:100%;height:100%;border-radius:0;object-fit:cover;object-position:48% 58%;}
+.editorialCover [data-hero-plinth] {display:none;}
+.artCaption,.editorialInset figcaption {display:block;color:var(--sj-ink-2);font:400 .8125rem/1.4 var(--sj-interface);}
+.artCaption {padding:9px 14px;text-align:center;}
+.editorialInset {margin:1rem 0 0;}
+.editorialInset img {display:block;width:100%;height:auto;aspect-ratio:2.9/1;object-fit:cover;object-position:50% 62%;border-radius:4px;}
+.editorialInset figcaption {margin-top:6px;}
+@media(min-width:48rem){.editorialInset img {aspect-ratio:1.65/1;}}

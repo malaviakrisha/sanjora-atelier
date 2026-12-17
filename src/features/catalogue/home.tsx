@@ -23,6 +23,8 @@ async function categoryRows(groups: Group[]) {
 }
 
 export async function StoreHome() {
+  // Private, opt-in design review only. Never bind artwork to a listing.
+  const previewArt=process.env.APP_ENV==="local" && process.env.SANJORA_DUMMY_EDITORIAL==="1";
   const data=await discover().catch(()=>null);
   const groups=data?.groups??[];
   const collections=groups.filter(g=>g.kind==="collection");
@@ -46,11 +48,11 @@ export async function StoreHome() {
 
   return <Frame groups={groups}>
     <div className={styles.home}>
-      <HeroParallax display="atelier" items={hero?[{
+      <HeroParallax display="atelier" items={previewArt?[{image:"/preview-art/brass-arc",alt:"Illustrative study of a brass ribbon against rose plaster"}]:hero?[{
         image:"/shop/photo/"+hero.slug, href:"/shop/product/"+hero.slug, title:hero.name, alt:hero.alt,
-      }]:[]} className={styles.cover} eyebrow="Sanjora Atelier"
+      }]:[]} className={previewArt?styles.cover+" "+styles.editorialCover:styles.cover} eyebrow="Sanjora Atelier"
         title={<>Everyday <em><FlipWords words={["jewellery"]} variant="flap" stagger={0.032} tiles={false}/></em></>}
-        atelierCredit={hero&&<>
+        atelierCredit={previewArt?<span className={styles.artCaption}>AI-generated editorial study · preview only</span>:hero&&<>
           <strong>{hero.name}</strong>
           <small>{heroCategories?.[0]&&<>{heroCategories[0].name} · </>}{money(hero.price)}</small>
         </>}
@@ -89,7 +91,13 @@ export async function StoreHome() {
           }))}/>
         </section>}
         {!!collections.length&&<section className={styles.directory} aria-labelledby="collections">
-          <h2 id="collections">Collections</h2>
+          <div>
+            <h2 id="collections">Collections</h2>
+            {previewArt&&<figure className={styles.editorialInset}>
+              <Image unoptimized src="/preview-art/rose-organza" alt="" width={900} height={600} loading="lazy"/>
+              <figcaption>AI-generated editorial study · preview only</figcaption>
+            </figure>}
+          </div>
           <ul className={styles.collections}>
             {collections.map((group,index)=>{
               const piece=[...items,...recent].find(item=>item.groups.includes(group.slug));
