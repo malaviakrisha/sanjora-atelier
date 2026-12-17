@@ -59,6 +59,15 @@ export async function exercise({site,inbox,client,setDiscoveryLatency}) {
     assert.equal(await page.locator("input[name=name]").inputValue(),name);
     await page.goto(site+"/admin");
     assert(!await page.getByText("Owner access verified").count());
+    await page.goto(site+"/admin/orders");
+    assert.equal(await page.getByRole("button",{name:"Pause checkout"}).count(),0);
+    await page.goto(site+"/admin/mail");
+    assert.equal(await page.getByRole("heading",{name:"Email delivery"}).count(),0);
+    const history=await page.goto(site+"/account/orders");
+    assert.match(history.headers()["cache-control"],/no-store/);
+    await page.getByText("No orders yet.").waitFor();
+    await page.locator("summary").press("Enter");
+    await page.getByRole("button",{name:"Request account deletion"}).waitFor();
     await page.goto(site+"/account");
     console.log(name,"confirmed, profile saved and owner access denied");
     return page;
@@ -147,7 +156,50 @@ export async function exercise({site,inbox,client,setDiscoveryLatency}) {
     const backup=await enroll();
     await custody("activate",witnesses);
     await access(true);
+    await b.goto(site+"/admin/orders");
+    await b.getByRole("button",{name:"Pause checkout"}).click();
+    await b.getByRole("button",{name:"Resume checkout"}).click();
+    await b.getByRole("button",{name:"Pause checkout"}).waitFor();
+    assert.equal((await client.query("select count(*)::int n from app_private.admin_audit where operation in ('pause','resume')")).rows[0].n,2);
+    console.log("Private order history, customer denial and fresh MFA checkout pause passed");
+    await access(true);
     await exerciseCatalogue(b,site,client);
+    // Reuse the archived synthetic listing. No provider call or real customer data.
+    const parcel="98760000-0000-4000-8000-000000000001";
+    await client.query(`insert into app_private.orders(id,user_id,input_hash,receipt,merchandise_paise,shipping_paise,
+      included_tax_paise,rounding_paise,total_paise,contact_email,billing_snapshot,shipping_snapshot,
+      policy_version,serviceability_revision,pricing_snapshot,gateway_state,provider_order_id)
+      select $1,id,'sample',$1::uuid::text,50000,0,0,0,50000,email,addr,addr,'sample','sample','{}','linked','order_sample'
+      from auth.users cross join (values
+        ('{"recipient":"Fixture","country":"IN","phone":"+919999999999","line1":"Synthetic","city":"Test","state_code":"MH","pin":"400001"}'::jsonb)) a(addr)
+      where email=$2`,[parcel,email]);
+    await client.query(`insert into app_private.order_items(order_id,product_id,name_snapshot,spec_snapshot,hsn_snapshot,unit_paise,quantity,tax_snapshot)
+      select $1,id,'Archived ring','{}','7117',50000,1,'{}' from app_private.products where slug='test-ring'`,[parcel]);
+    await client.query("insert into app_private.reservations(order_id,kind,attempt) values($1,'checkout',1)",[parcel]);
+    await client.query("select api.payment_engine('capture',$1)",[{facts:{gateway:"order_sample",payment:"pay_sample",
+      amount:50000,status:"captured",captured:true,currency:"INR"}}]);
+    await a.goto(site+"/account/orders/"+parcel);
+    await a.getByText(/Archived ring/).waitFor();
+    await a.getByText("Cancel whole order",{exact:true}).first().waitFor();
+    await b.goto(site+"/admin/orders/"+parcel);
+    await fill(b,{},"Start processing");
+    for (const label of ["Mark Ready to Ship","Start delivery","Mark delivered"]) {
+      await b.locator("summary").filter({hasText:label}).press("Enter");
+      await fill(b,{},label);
+      await b.getByRole("button",{name:label}).waitFor({state:"detached"});
+      await a.reload();
+      assert.equal(await a.getByText("Cancel whole order",{exact:true}).count(),0);
+    }
+    await a.getByText("Shipment · delivered",{exact:true}).waitFor();
+    await a.getByRole("listitem").filter({hasText:/shipment · delivered/i}).waitFor();
+    console.log("Archived item, Ready to Ship cutoff and direct owner delivery passed");
+    const mailResponse=await b.goto(site+"/admin/mail");
+    assert.match(mailResponse.headers()["cache-control"],/no-store/);
+    await b.getByText("shipping · pending").waitFor();
+    await b.getByText("delivery · pending").waitFor();
+    await b.getByText("invoice · pending").waitFor();
+    assert.equal(await b.getByText(email,{exact:false}).count(),0);
+    console.log("Owner mail queue, delivery events and recipient privacy passed");
     if(inspectOwner) await b.pause();
     await b.goto(site+"/account");
     await fill(b,{},"Sign out everywhere");

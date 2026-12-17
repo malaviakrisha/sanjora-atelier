@@ -1,6 +1,6 @@
 # Phase 6 payment checks
 
-Phase 6 is in progress. All recorded transactions are synthetic and local. No provider account, hosted environment, scheduler, dashboard setting or production resource was changed. Developer review is pending.
+Phase 6 is in progress. All recorded transactions are synthetic and local. No provider account, hosted environment, scheduler, dashboard setting or production resource was changed. The requester confirmed peer review of the prior implementation. Razorpay Test Mode verification is scheduled after Phase 8 implementation.
 
 ## Boundaries
 

@@ -148,6 +148,39 @@ export async function checkoutRaces(main, connect) {
         where p.order_id=$1 and p.id<>o.accepted_payment_id) refunds from app_private.orders o where id=$1`,[order.order]);
     assert.deepEqual(effects,{movements:2,consumed:1,refunds:1});
     console.log("Concurrent provisioning, capture and replay passed");
+    const operator = async db => {
+      const jwt = {...JSON.parse(claims(3)),amr:[{method:"totp",timestamp:Math.floor(Date.now()/1000)}]};
+      await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(jwt)]);
+    };
+    const change = async (db,op,fields={}) => (await db.query(
+      "select api.orders_action($1,$2,$3)->>'status' as result",[op,order.order,fields])).rows[0].result;
+    await owner.query("begin; set local role authenticated");
+    await operator(owner);
+    assert.equal(await change(owner,"processing"),"saved");
+    await owner.query("commit");
+    const outcome = await together(main, [
+      {db:one,buyer:Number(order.buyer.slice(-1)),work:{run:db=>change(db,"cancel")}},
+      {db:owner,buyer:3,work:{prepare:operator,run:db=>change(db,"packed")}},
+    ]);
+    assert.ok(["saved,blocked","cutoff,saved"].includes(outcome.join()),outcome.join());
+    const {rows:[final]}=await main.query(`select state,
+      (select state from app_private.shipments where order_id=$1) parcel,
+      (select count(*)::int from app_private.inventory_movements where order_id=$1 and kind='restock') restored,
+      (select count(*)::int from app_private.email_outbox where order_id=$1 and template='shipping') tracking
+      from app_private.orders where id=$1`,[order.order]);
+    assert.deepEqual(final,outcome[0]==="saved" ? {state:"cancelled",parcel:"cancelled",restored:2,tracking:0}
+      : {state:"confirmed",parcel:"packed",restored:0,tracking:0});
+    console.log("Concurrent cancellation and Ready to Ship cutoff passed");
+    const mailClaims = await together(main, [one,two].map(db=>({
+      db,buyer:1,work:{async run(session) {
+        await session.query("set local role service_role");
+        return (await session.query("select api.mail_worker('claim') as job")).rows[0].job;
+      }},
+    })));
+    assert.ok(mailClaims.every(job=>job.id && job.token));
+    assert.notEqual(mailClaims[0].id,mailClaims[1].id);
+    assert.notEqual(mailClaims[0].token,mailClaims[1].token);
+    console.log("Concurrent mail claims selected distinct messages");
   } finally {
     await Promise.all([one.end(), two.end(), owner.end()]);
   }

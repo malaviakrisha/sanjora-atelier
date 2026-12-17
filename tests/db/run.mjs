@@ -76,6 +76,9 @@ async function replay(upgrade) {
     await query(sql("tests/db/checkout.sql"));
     const checkoutFixture = sql("tests/db/checkout.sql").split("reset role;")[0];
     await query(checkoutFixture + "reset role;\n" + sql("tests/db/payments.sql"));
+    await query(checkoutFixture + "reset role;\n" + sql("tests/db/orders.sql"));
+    await query(checkoutFixture + "reset role;\n" + sql("tests/db/mail.sql"));
+    console.log("Mail leases, safe replay, review, legal holds and purge passed");
     const connect = () => new Client({user:"postgres",database:"postgres",password,host,port,ssl:false});
     await race(client,connect());
     await checkoutRaces(client,connect);

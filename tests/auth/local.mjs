@@ -107,10 +107,12 @@ export async function localAuth({client,port,bin,freePort,migrations}) {
       PGRST_JWT_SECRET:secret,PGRST_SERVER_HOST:"127.0.0.1",PGRST_SERVER_PORT:String(rest),
     });
     await ready(base(rest),api);
-    const webhookSecret=random(), jobSecret=random();
+    const webhookSecret=random(), jobSecret=random(), mailJob=random();
     const app=launch(process.execPath,["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",String(appPort)],{
       RAZORPAY_KEY_ID:manual?"":"rzp_test_synthetic",RAZORPAY_ACCOUNT_ID:"synthetic",
+      OWNER_PUBLIC_WHATSAPP_NUMBER:manual?"":"+12025550143",
       RAZORPAY_KEY_SECRET:random(), RAZORPAY_WEBHOOK_SECRET:webhookSecret,JOB_SECRET:jobSecret,
+      MAIL_JOB_SECRET:mailJob,MAIL_SENDING_ENABLED:"false",RESEND_API_KEY:"",
       APP_ENV:"local",APP_ORIGIN:site,NEXT_TELEMETRY_DISABLED:"1",
       SUPABASE_URL:base(proxy),SUPABASE_PUBLISHABLE_KEY:token(secret,"anon"),
       SUPABASE_SECRET_KEY:serviceKey,AUTH_RATE_SECRET:random(),
@@ -118,6 +120,11 @@ export async function localAuth({client,port,bin,freePort,migrations}) {
     await ready(site+"/auth/signin",app);
     if (!manual) {
       const job=site+"/api/maintenance/payments";
+      const mail=site+"/api/internal/maintenance";
+      assert.equal((await fetch(mail,{method:"POST"})).status,401);
+      assert.equal((await fetch(mail,{method:"POST",headers:{authorization:"Bearer "+jobSecret}})).status,401);
+      assert.equal((await fetch(mail,{method:"POST",headers:{authorization:"Bearer "+mailJob}})).status,204);
+      console.log("Paused mail maintenance and separate job authentication passed");
       assert.equal((await fetch(job,{method:"POST"})).status,401);
       assert.equal((await fetch(job,{method:"POST",headers:{authorization:"Bearer "+jobSecret}})).status,204);
       const body=JSON.stringify({event:"payment.captured",account_id:"synthetic",entity:"event",

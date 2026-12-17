@@ -60,6 +60,8 @@ begin
       assert result->>'key' is not null and api.payment_engine('refund','{}')='{}';
       perform api.payment_engine('refund_result',result||jsonb_build_object('facts',result||'{"status":"processed","refund":"rfnd_test"}'));
       assert (select state='processed' from app_private.refunds);
+      assert (select count(*)=1 from app_private.email_outbox where template='refund' and message_data->>'stage'='requested');
+      assert (select count(*)=1 from app_private.email_outbox where template='refund' and message_data->>'stage'='processed');
       if scenario=1 then
         perform api.payment_engine('receive',jsonb_build_object('event','evt2','digest','two','facts',
           f||'{"kind":"payment.authorized","status":"authorized"}'));

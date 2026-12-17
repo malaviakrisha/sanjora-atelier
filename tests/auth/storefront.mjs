@@ -67,6 +67,17 @@ export async function checkEmptyStore(site,setOffline,setDiscoveryLatency){
     await page.getByText("Check your filters").waitFor();
     await page.goto(site+"/shop/info/privacy");
     await page.getByText(/Approved information is pending/).waitFor();
+    await page.getByText(/Razorpay processes card and UPI details/).waitFor();
+    await page.goto(site+"/shop/info/shipping");
+    await page.getByText(/free at ₹500 or more/).waitFor();
+    await page.goto(site+"/shop/info/returns");
+    await page.getByText(/within 5 days of delivery/).waitFor();
+    await page.getByText(/₹100 deduction/).waitFor();
+    await page.getByText(/No return fee applies/).waitFor();
+    await page.goto(site+"/shop/info/contact");
+    await page.getByText("+12025550143",{exact:true}).waitFor();
+    assert.equal(await page.locator('a[href*="wa.me"],a[href*="whatsapp"],script[src*="whatsapp"]').count(),0);
+    console.log("Plain-text business contact passed");
     setOffline(true);
     await page.goto(site+"/shop");
     await page.getByText("The catalogue could not be loaded.").waitFor();

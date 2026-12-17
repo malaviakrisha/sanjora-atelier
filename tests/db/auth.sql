@@ -29,6 +29,13 @@ begin
     or exists (select from pg_proc where pronamespace='api'::regnamespace and has_function_privilege('atelier_worker',oid,'execute'))
   then raise exception 'private grant: atelier_worker'; end if;
   for fn in select oid from pg_proc where pronamespace='api'::regnamespace loop
+    if fn='api.mail_worker(text,jsonb)'::regprocedure then
+      assert not has_function_privilege('authenticated',fn,'execute') and not has_function_privilege('anon',fn,'execute');
+      assert has_function_privilege('service_role',fn,'execute');
+      assert (select prosecdef and proowner='atelier_mail'::regrole and 'search_path=pg_catalog'=any(proconfig)
+        from pg_proc where oid=fn);
+      continue;
+    end if;
     if fn='api.payment_engine(text,jsonb)'::regprocedure then
       assert not has_function_privilege('authenticated',fn,'execute') and not has_function_privilege('anon',fn,'execute');
       assert has_function_privilege('service_role',fn,'execute');

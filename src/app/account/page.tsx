@@ -21,6 +21,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{stat
     <Link href="/">Sanjora Atelier</Link>
     <h1 className="my-5 text-4xl">My account</h1>
     <p className="break-all">{user.email}</p>
+    <p className="mt-4"><Link href="/account/orders" className="underline">My orders</Link></p>
     {status==="saved" && <p role="status">Profile saved.</p>}
     {status==="verified" && <p role="status">Authenticator verified.</p>}
     {(status==="error" || profile.error || factors.error) && <p role="alert">Unable to complete the request. Please try again.</p>}

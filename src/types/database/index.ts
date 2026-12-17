@@ -78,6 +78,13 @@ export interface PrivateRows {
     lease_token: string | null;
     provider_message_id: string | null;
     created_at: Date;
+    request_body: string | null;
+    first_send_at: Date | null;
+    accepted_at: Date | null;
+    issue: string | null;
+    daily_used: number | null;
+    monthly_used: number | null;
+    observed_at: Date | null;
   };
   gateway_checks: {
     order_id: string;
@@ -311,6 +318,10 @@ export interface PrivateRows {
     rates: unknown;
     active: boolean;
     created_at: Date;
+  };
+  tracking_rules: {
+    carrier: string;
+    prefix: string;
   };
   webhook_events: {
     event_id: string;

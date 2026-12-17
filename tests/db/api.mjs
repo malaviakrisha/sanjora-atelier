@@ -41,7 +41,7 @@ export async function checkApi(query, databasePort, port, pgBin) {
       const root = await fetch(url,{headers});
       assert.equal(root.status,200);
       const spec = await root.json();
-      const allowed = id ? ["adjust_stock","audit_recovery","cart_lookup","catalogue","checkout_status","delete_address","discover","listings","media_slot","merge_cart","my_addresses","my_cart","my_profile","owner_access","payment_reviews","product_state","public_slugs","quote_checkout","release_checkout","reserve_checkout","save_address","save_category","save_product","save_profile","update_cart"] : ["cart_lookup","discover","listings","public_slugs"];
+      const allowed = id ? ["adjust_stock","audit_recovery","cart_lookup","catalogue","checkout_status","delete_address","discover","listings","mail_review","media_slot","merge_cart","my_addresses","my_cart","my_profile","orders_action","owner_access","payment_reviews","product_state","public_slugs","quote_checkout","release_checkout","reserve_checkout","save_address","save_category","save_product","save_profile","update_cart"] : ["cart_lookup","discover","listings","public_slugs"];
       assert.deepEqual(Object.keys(spec.paths).filter(path => path !== "/").sort(), allowed.map(n => "/rpc/"+n));
       // Discovery does not grant execution rights. None of these tokens has a live session ID.
       if(id) {

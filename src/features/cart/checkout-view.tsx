@@ -142,6 +142,7 @@ export function CheckoutView({ addresses, initial, payments }: { addresses: Addr
       <h1 id="hold-title" className="font-serif text-4xl">{live ? "Your items are reserved"
         : hold.state === "confirmed" ? "Order confirmed" : hold.state === "payment_review" ? "Payment under review" : "Reservation ended"}</h1>
       <p>Order reference <span className="font-mono">{hold.order.slice(0, 8)}</span> · Total {money(hold.total)}</p>
+      <Link className="block underline" href={"/account/orders/"+hold.order}>Order details and cancellation</Link>
       {live ? <>
         <p role="timer" aria-live="off">Reserved for {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} more.</p>
         {payments ? <Payment order={hold.order}/> : <p>Test payments are unavailable. Your reservation expires automatically.</p>}
