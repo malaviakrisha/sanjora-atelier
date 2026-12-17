@@ -30,7 +30,7 @@ async function snapshot(): Promise<Preview> {
   return {lines, awaitingMerge: false};
 }
 
-export default function CartPreview() {
+export default function CartPreview({onCount}: {onCount: (quantity: number|null)=>void}) {
   const [result, setResult] = useState<Preview>("loading");
   useEffect(() => {
     let version = 0;
@@ -53,6 +53,11 @@ export default function CartPreview() {
     };
   }, []);
 
+  useEffect(() => {
+    onCount(typeof result==="object"&&!result.awaitingMerge ?
+      result.lines.reduce((sum,line)=>sum+line.quantity,0):null);
+  }, [onCount,result]);
+
   if (result === "loading") return <p role="status" className="p-5">Checking your cart…</p>;
   if (result === "error") return <p role="alert" className="p-5">The preview is unavailable. Open the full cart to try again.</p>;
   if (result.awaitingMerge) return <p role="status" className="p-5">You have items saved on this device. Open the full cart to combine them with your account cart.</p>;
@@ -68,7 +73,7 @@ export default function CartPreview() {
       {lines.map(line => {
         const issue = lineProblem(line);
         return <li key={line.id} className="flex items-start gap-3 py-4">
-          <div className="shrink-0"><CartThumbnail line={line}/></div>
+          <div className="sj-cart-drawer-thumb"><CartThumbnail line={line}/></div>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-serif text-xl leading-tight">{line.name}</p>
             <p>{[line.material, line.size].filter(Boolean).join(" · ")}</p>
@@ -81,8 +86,8 @@ export default function CartPreview() {
         </li>;
       })}
     </ul>
-    <p className="flex flex-wrap justify-between gap-2 border-t border-current/15 py-4" aria-live="polite">
-      <span>Subtotal including GST</span><strong className="tabular-nums">{money(subtotal)}</strong>
+    <p className="flex flex-wrap justify-between gap-2 border-t border-atelier-hairline py-4" aria-live="polite">
+      <span>Subtotal including GST</span><strong className="font-serif text-2xl leading-none tabular-nums">{money(subtotal)}</strong>
     </p>
   </div>;
 }

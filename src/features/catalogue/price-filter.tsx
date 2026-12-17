@@ -44,8 +44,8 @@ export function PriceFilter({catalogueMaximum, initialMin, initialMax}: {
           step={ceiling < 1000 ? 1 : 100}
           disabled={low > high}
           variant="rose"
-          showTicks
           showValue
+          showTooltip="never"
           formatTooltip={displayPrice}
           onValueChange={range => {
             if (!Array.isArray(range)) return;

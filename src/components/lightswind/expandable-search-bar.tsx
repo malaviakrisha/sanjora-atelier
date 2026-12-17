@@ -13,6 +13,7 @@ interface ExpandableSearchBarProps {
   onSubmit?: (value: string) => void;
   className?: string;
   expandedWidth?: string | number;
+  wideTrigger?: boolean;
 }
 
 export function ExpandableSearchBar({
@@ -22,6 +23,7 @@ export function ExpandableSearchBar({
   onSubmit,
   className,
   expandedWidth = "18rem",
+  wideTrigger = false,
 }: ExpandableSearchBarProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
@@ -81,7 +83,8 @@ export function ExpandableSearchBar({
       method="get"
       action={action}
       initial={false}
-      animate={{width: expanded ? expandedWidth : "2.75rem"}}
+      data-expanded={expanded}
+      animate={wideTrigger ? undefined : {width: expanded ? expandedWidth : "2.75rem"}}
       transition={reducedMotion ? {duration: 0} : {type: "spring", stiffness: 400, damping: 34}}
       onSubmit={submit}
       onKeyDown={event => {
@@ -103,6 +106,10 @@ export function ExpandableSearchBar({
         className="absolute inset-y-0 left-0 inline-flex w-11 items-center justify-center rounded-full bg-transparent p-0 text-inherit hover:bg-black/5"
       >
         {expanded ? <ArrowLeft aria-hidden="true" size={17}/> : <Search aria-hidden="true" size={17}/>}
+        {wideTrigger && !expanded && <>
+          <span className="atelier-search-label">{placeholder}</span>
+          <kbd aria-hidden="true" className="atelier-shortcut">Ctrl K</kbd>
+        </>}
       </button>
       <div id={fieldId} hidden={!expanded} className="min-w-0 flex-1 overflow-hidden rounded-full [&_:focus-visible]:outline-offset-[-3px]">
         <div className="flex min-w-0 items-center pl-10">

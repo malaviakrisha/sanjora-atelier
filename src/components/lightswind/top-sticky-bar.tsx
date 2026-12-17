@@ -21,6 +21,8 @@ export interface TopStickyBarProps {
   duplicate?: boolean;
   children: ReactNode;
   className?: string;
+  /** Render one static notice inside an already-sticky shared frame. */
+  inFlow?: boolean;
   /** Animation duration in seconds. */
   duration?: number;
   ease?: Easing | Easing[];
@@ -30,7 +32,7 @@ export interface TopStickyBarProps {
 }
 
 export function TopStickyBar({
-  show = false, showOnScroll = false, scrollThreshold = 200, duplicate = false, children, className,
+  show = false, showOnScroll = false, scrollThreshold = 200, duplicate = false, inFlow = false, children, className,
   duration = 0.4, ease = "easeInOut", initialY = -50, visibleY = 0, hiddenY = -50,
 }: TopStickyBarProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -46,6 +48,8 @@ export function TopStickyBar({
 
   const visible = showOnScroll ? scrolled : show;
   const transition = reduced ? {duration: 0} : {duration, ease};
+  if (inFlow) return visible ? <div className={className}
+    aria-hidden={duplicate || undefined} inert={duplicate || undefined}>{children}</div> : null;
 
   return (
     <AnimatePresence>

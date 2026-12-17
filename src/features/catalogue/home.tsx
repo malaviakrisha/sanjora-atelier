@@ -1,81 +1,108 @@
+import Image from "next/image";
 import Link from "next/link";
 import {ArrowRight, ArrowUpRight} from "lucide-react";
 import {ImageReveal} from "@/components/lightswind/image-reveal";
 import {discover, type Group} from "@/server/store";
 import {HeroParallax} from "@/components/lightswind/hero-parallax";
-import {Cards, Frame} from "./store";
+import {FlipWords} from "@/components/lightswind/flip-words";
+import {Cards, Frame, money} from "./store";
+import {Refresh} from "./refresh";
+import {FeaturedShelf} from "./featured-shelf";
+import ThreeDImageCarousel from "@/components/lightswind/3d-image-carousel";
 import styles from "./home.module.css";
 
-// One anonymous read per category, in parallel, so the first Featured
-// product in each group supplies its thumbnail. The link works without it.
+// One existing anonymous read per visible category. The first featured listing
+// supplies the photo, and a missing image never removes the category link.
 async function categoryRows(groups: Group[]) {
-  const categories = groups.filter(g => g.kind === "category");
-  const leads = await Promise.all(categories.map(g =>
-    discover({category: g.slug}).then(r => r.items[0], () => undefined)
-  ));
-  return categories.map((g, i) => ({
-    href: "/shop/category/" + g.slug, label: g.name,
-    image: leads[i] && "/shop/photo/" + leads[i].slug,
+  const categories=groups.filter(g=>g.kind==="category");
+  const leads=await Promise.all(categories.map(g=>discover({category:g.slug}).then(r=>r.items[0],()=>undefined)));
+  return categories.map((g,i)=>({
+    href:"/shop/category/"+g.slug,label:g.name,
+    image:leads[i]&&"/shop/photo/"+leads[i].slug,
   }));
 }
 
 export async function StoreHome() {
-  const data = await discover().catch(() => null);
-  const collections = data?.groups.filter(g => g.kind === "collection") ?? [];
-  const [arrivals, categories] = await Promise.all([
-    collections.some(g => g.slug === "new-arrivals")
-      ? discover({collection: "new-arrivals", ordering: "newest"}).catch(() => null) : null,
-    data ? categoryRows(data.groups) : [],
+  const data=await discover().catch(()=>null);
+  const groups=data?.groups??[];
+  const collections=groups.filter(g=>g.kind==="collection");
+  const latest=collections.find(g=>g.slug==="new-arrivals");
+  const [arrivals,categories]=await Promise.all([
+    latest?discover({collection:latest.slug,ordering:"newest"}).catch(()=>null):null,
+    data?categoryRows(groups):[],
   ]);
-  const featured = data?.items.slice(0, 4) ?? [];
-  // Do not show the same four pieces twice in a small shop. Preserve the
-  // catalogue's own order and keep the full New arrivals collection linked.
-  const recent = arrivals?.items.filter(item =>
-    !featured.some(piece => piece.slug === item.slug)
-  ).slice(0, 4) ?? [];
-  const pictures = featured.map(item => ({
-    image: "/shop/photo/" + item.slug, href: "/shop/product/" + item.slug,
-    title: item.name, alt: item.alt,
-  }));
+  const items=data?.items??[];
+  const featured=items.slice(0,4);
+  const recent=arrivals?.items.slice(0,5)??[];
+  const hero=featured[0];
+  const heroCategories=hero&&groups.filter(g=>g.kind==="category"&&hero.groups.includes(g.slug));
+  const shelves=[
+    {id:"all",label:"All",content:<Cards items={featured} refresh={false}/>},
+    ...groups.filter(group=>group.kind==="category").flatMap(group=>{
+      const pieces=items.filter(item=>item.groups.includes(group.slug)).slice(0,4);
+      return pieces.length?[{id:"category-"+group.slug,label:group.name,content:<Cards items={pieces} refresh={false}/>}]:[];
+    }).slice(0,4),
+  ];
 
-  return <Frame groups={data?.groups ?? []}>
+  return <Frame groups={groups}>
     <div className={styles.home}>
-      <HeroParallax items={pictures} align="left" drift={9} scrollRange={115}
-        gap={12} radius={3} tilt={-7} className={styles.cover}
-        eyebrow="Sanjora Atelier"
-        title={<>Everyday <em>jewellery</em></>}
-        actions={<Link className={styles.primary} href="/shop">
-          Explore the catalogue <ArrowRight size={19} aria-hidden="true"/>
-        </Link>}/>
-      {!data ? <p role="alert">The catalogue is temporarily unavailable. <Link href="/shop" className="underline">Try again</Link></p> : <>
-        {featured.length ? <section className={styles.edit}>
+      <HeroParallax display="atelier" items={hero?[{
+        image:"/shop/photo/"+hero.slug, href:"/shop/product/"+hero.slug, title:hero.name, alt:hero.alt,
+      }]:[]} className={styles.cover} eyebrow="Sanjora Atelier"
+        title={<>Everyday <em><FlipWords words={["jewellery"]} variant="flap" stagger={0.032} tiles={false}/></em></>}
+        atelierCredit={hero&&<>
+          <strong>{hero.name}</strong>
+          <small>{heroCategories?.[0]&&<>{heroCategories[0].name} · </>}{money(hero.price)}</small>
+        </>}
+        actions={<div className={styles.actions}>
+          <Link className={styles.primary} href="/shop">
+            Explore the catalogue <ArrowRight size={19} aria-hidden="true"/>
+          </Link>
+          {latest&&<Link className={styles.more} prefetch={false} href={"/shop/collection/"+latest.slug}>See new arrivals</Link>}
+        </div>}/>
+      {!data?<p role="alert">The catalogue is temporarily unavailable. <Link href="/shop" className="underline">Try again</Link></p>:<>
+        {!!categories.length&&<section aria-labelledby="shop-by-category">
           <div className={styles.head}>
-            <h2>Featured <em>pieces</em></h2>
-            <Link href="/shop" className={styles.more} aria-label="View all jewellery">View all <ArrowRight aria-hidden="true" size={17}/></Link>
+            <h2 id="shop-by-category">Shop by <em>category</em></h2>
           </div>
-          <Cards items={featured}/>
-        </section> : <p>No pieces are published yet.</p>}
-        {!!categories.length && <section className={styles.directory}>
-          <h2>Shop by <em>category</em></h2>
           <ImageReveal items={categories} className={styles.categories}/>
         </section>}
-        {!!recent.length && <section className={styles.edit}>
+        {featured.length?<section className={styles.feature} aria-labelledby="featured-pieces">
           <div className={styles.head}>
-            <h2>New <em>arrivals</em></h2>
+            <h2 id="featured-pieces">Featured <em>pieces</em></h2>
+            <Link href="/shop" className={styles.more} aria-label="View all jewellery">View all <ArrowRight aria-hidden="true" size={17}/></Link>
+          </div>
+          <Refresh/>
+          <FeaturedShelf panels={shelves}/>
+        </section>:<p>No pieces are published yet.</p>}
+        {!!recent.length&&<section className={styles.dark} aria-labelledby="new-arrivals">
+          <div className={styles.head}>
+            <h2 id="new-arrivals">New <em>arrivals</em></h2>
             <Link className={styles.more} prefetch={false} href="/shop/collection/new-arrivals" aria-label="View all new arrivals">
               View all <ArrowRight aria-hidden="true" size={17}/>
             </Link>
           </div>
-          <Cards items={recent}/>
+          <Refresh/>
+          <ThreeDImageCarousel slides={recent.map(item=>({
+            id:item.slug, src:"/shop/photo/"+item.slug, href:"/shop/product/"+item.slug,
+            title:item.name, price:money(item.price), alt:item.alt, available:item.available,
+          }))}/>
         </section>}
-        {!!collections.length && <section className={styles.directory}>
-          <h2>Collections</h2>
+        {!!collections.length&&<section className={styles.directory} aria-labelledby="collections">
+          <h2 id="collections">Collections</h2>
           <ul className={styles.collections}>
-            {collections.map(group => <li key={group.slug}>
-              <Link prefetch={false} href={"/shop/collection/" + group.slug}>
-                {group.name}<ArrowUpRight aria-hidden="true" size={20}/>
-              </Link>
-            </li>)}
+            {collections.map((group,index)=>{
+              const piece=[...items,...recent].find(item=>item.groups.includes(group.slug));
+              return <li key={group.slug}>
+                <Link prefetch={false} href={"/shop/collection/"+group.slug}>
+                  <span className={styles.collectionIndex} aria-hidden="true">{String(index+1).padStart(2,"0")}</span>
+                  {piece&&<Image className={styles.collectionThumb} unoptimized src={"/shop/photo/"+piece.slug}
+                    width={56} height={56} loading="lazy" alt=""/>}
+                  <strong>{group.name}</strong>
+                  <span className={styles.collectionArrow}><ArrowUpRight aria-hidden="true" size={20}/></span>
+                </Link>
+              </li>;
+            })}
           </ul>
         </section>}
       </>}

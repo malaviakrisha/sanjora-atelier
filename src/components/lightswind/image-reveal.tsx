@@ -28,7 +28,7 @@ export interface ImageRevealProps {
   imageHeight?: number;
 }
 
-const hoverPointer = "(hover: hover) and (pointer: fine)";
+const hoverPointer = "(min-width: 1100px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 const gap = 24;
 
 export function ImageReveal({items, className, imageWidth = 240, imageHeight = 300}: ImageRevealProps) {
@@ -60,7 +60,7 @@ export function ImageReveal({items, className, imageWidth = 240, imageHeight = 3
   }
 
   function pointerMove(event: PointerEvent<HTMLUListElement>) {
-    if (event.pointerType !== "mouse") return;
+    if (event.pointerType !== "mouse" || !canFloat()) return;
     place(event.clientX, event.clientY, !floating);
   }
 
@@ -105,7 +105,7 @@ export function ImageReveal({items, className, imageWidth = 240, imageHeight = 3
               onFocus={event => focus(event, index)}
               className="group flex min-h-16 items-center gap-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#965820]"
             >
-              <span aria-hidden="true" className="size-14 shrink-0 overflow-hidden rounded-sm bg-current/5 [@media(hover:hover)_and_(pointer:fine)]:hidden">
+              <span aria-hidden="true" className="size-14 shrink-0 overflow-hidden rounded-sm bg-current/5 [@media(min-width:1100px)_and_(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:hidden">
                 {/* Decorative: the link text names the destination. */}
                 {item.image && <Image unoptimized src={item.image} alt="" width={56} height={56} loading="lazy" className="size-full object-cover" />}
               </span>

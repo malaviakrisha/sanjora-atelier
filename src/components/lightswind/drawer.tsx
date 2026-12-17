@@ -126,9 +126,9 @@ function Panel({children, className, "aria-label": label, "aria-labelledby": lab
     <div className={cn("relative flex h-full w-full", edge.position)}>
       <motion.div aria-hidden="true" className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
-        transition={{duration:reduced ? 0 : 0.18}} onClick={() => setOpen(false)}/>
+        transition={{duration:reduced ? 0 : 0.22}} onClick={() => setOpen(false)}/>
       <motion.div initial={reduced ? false : edge.offset} animate={{x:0,y:0}} exit={reduced ? {opacity:0} : edge.offset}
-        transition={reduced ? {duration:0} : {type:"spring", damping:34, stiffness:380}}
+        transition={reduced ? {duration:0} : {duration:0.45, ease:[.22,1,.36,1]}}
         className={cn("relative overflow-y-auto overscroll-contain border-black/10 bg-white shadow-2xl", edge.shape, className)}
         {...props}>
         <DrawerClose aria-label="Close drawer"
