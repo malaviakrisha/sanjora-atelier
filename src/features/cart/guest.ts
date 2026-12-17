@@ -22,7 +22,7 @@ export function writeGuest(lines: BasketLine[]) {
   try {
     if (next.lines.length) localStorage.setItem(KEY, JSON.stringify(next));
     else localStorage.removeItem(KEY);
-  } catch { /* Storage can be unavailable in private modes. */ }
+  } catch { return null; } // Never announce success if persistence failed.
   window.dispatchEvent(new Event("atelier-cart"));
   return next;
 }

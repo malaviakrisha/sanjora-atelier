@@ -1,4 +1,7 @@
 import Link from "next/link";
+import {ChevronDown,SlidersHorizontal,X} from "lucide-react";
+import {money} from "@/lib/money";
+import styles from "./jewellery.module.css";
 import {Checkbox} from "@/components/lightswind/checkbox";
 import {notFound} from "next/navigation";
 import {filters,slug,type Query} from "@/lib/validation/discovery";
@@ -38,10 +41,44 @@ async function BrowseContent({parsed,group}:{parsed:ParsedFilters;group?:GroupRo
     const path=selected?"/shop/"+selected.kind+"/"+selected.slug:"/shop";
     return query.size?path+"?"+query:path;
   }
+  // Keep the route and sibling choices; a new selection always starts on page one.
+  const chips: {key:string; label:string; href:string}[]=[];
+  function choice(key:string,label:string){
+    if(!values.has(key)) return;
+    const query=new URLSearchParams(values);
+    query.delete(key);
+    query.delete("page");
+    const keep=selected&&selected.kind!==key;
+    if(keep) query.delete(selected.kind);
+    const route=keep?"/shop/"+selected.kind+"/"+selected.slug:"/shop";
+    chips.push({key,label,href:query.size?route+"?"+query:route});
+  }
+  choice("q","“"+args.term+"”");
+  for(const kind of ["category","collection"] as const){
+    const name=groups.find(g=>g.kind===kind&&g.slug===args[kind])?.name;
+    choice(kind,name??(kind==="category"?"Category":"Collection"));
+  }
+  choice("min","From "+money(args.minimum));
+  choice("max","Up to "+money(args.maximum));
+  choice("stock","In stock");
+  const sortLabels:Record<string,string>={featured:"Featured",newest:"Newest",low:"Price, low to high",high:"Price, high to low"};
+  if(args.ordering!=="featured") choice("sort",sortLabels[args.ordering]);
   return <Frame groups={groups}>
+    <div className={styles.catalogue}>
     {selected && <CatalogueBreadcrumb current={selected.name}/>}
-    <h1 className="text-4xl">{selected?.name??"All jewellery"}</h1>
-    <form action="/shop" method="get" role="search" key={values.toString()} className="grid items-end gap-4 border-y border-current/20 py-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className={styles.heading}>
+      <h1>{selected?.name??"All jewellery"}</h1>
+      <p role="status" className="font-sans">{total} {total===1?"piece":"pieces"}</p>
+    </div>
+    <form action="/shop" method="get" role="search" aria-label="Catalogue filters" key={values.toString()}>
+      <details className={styles.refine}>
+        <summary>
+          <SlidersHorizontal aria-hidden="true" size={17}/>
+          Filters &amp; sort
+          <span className={styles.sort}>{sortLabels[args.ordering]}</span>
+          <ChevronDown aria-hidden="true" size={18}/>
+        </summary>
+        <div className={styles.controls}>
       <label className="min-w-0 sm:col-span-2">Search jewellery
         <input name="q" type="search" maxLength={80} defaultValue={args.term} placeholder="Name, material or occasion"/></label>
       {(["category","collection"] as const).map(kind=><label key={kind} className="min-w-0">
@@ -60,12 +97,22 @@ async function BrowseContent({parsed,group}:{parsed:ParsedFilters;group?:GroupRo
         <Checkbox name="stock" value="1" defaultChecked={args.available_only}/>
         In stock only
       </label>
-      <button type="submit">Apply filters</button>
+      <button className={styles.apply} type="submit">Apply filters</button>
+        </div>
+      </details>
     </form>
-    <div className="flex items-center justify-between gap-3 font-sans text-sm"><p role="status">{total} {total===1?"piece":"pieces"}</p>
-      <Link href="/shop" className="py-3 underline">Clear filters</Link></div>
-    {!items.length&&<p>{total?"This page is empty.":"No matching jewellery. Try another search or clear the filters."}</p>}
-    <Cards items={items}/>
+    {!!chips.length&&<div className={styles.choices}>
+      {chips.map(chip=><Link prefetch={false} key={chip.key} href={chip.href} aria-label={"Remove filter: "+chip.label}>
+        <span>{chip.label}</span><X aria-hidden="true" size={14}/>
+      </Link>)}
+      <Link className={styles.clear} prefetch={false} href="/shop">Clear filters</Link>
+    </div>}
+    {!items.length&&<div className={styles.empty}>
+      <p>{total?"This page is empty.":"No matching jewellery. Try another search or clear the filters."}</p>
+      <Link href={total?pageUrl(1):"/shop"}>{total?"Return to the first page":"All jewellery"}</Link>
+    </div>}
+    <div className={styles.results}><Cards items={items} prioritizeFirst/></div>
     <CataloguePagination page={page} pages={pages} hrefForPage={pageUrl}/>
+    </div>
   </Frame>;
 }

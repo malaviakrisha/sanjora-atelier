@@ -1,6 +1,6 @@
 "use client";
 
-import {useTransition, type FormEvent, type MouseEvent, type ReactNode} from "react";
+import {useEffect, useRef, useTransition, type FormEvent, type MouseEvent, type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 
 export function CataloguePending({
@@ -13,8 +13,24 @@ export function CataloguePending({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const main = useRef<HTMLElement>(null);
+  const focusAfterNavigation = useRef<{href:string;origin:Element|null}|null>(null);
+
+  useEffect(() => {
+    if(pending || !focusAfterNavigation.current) return;
+    const {href,origin}=focusAfterNavigation.current;
+    focusAfterNavigation.current=null;
+    // Leave focus alone if the shopper started using another control while waiting.
+    if(location.href===href&&(document.activeElement===origin||document.activeElement===document.body))
+      main.current?.focus({preventScroll:true});
+  },[pending]);
 
   function navigate(destination: URL) {
+    if(destination.href===location.href){
+      main.current?.focus();
+      return;
+    }
+    focusAfterNavigation.current={href:destination.href,origin:document.activeElement};
     startTransition(() => router.push(destination.pathname + destination.search));
   }
 
@@ -53,7 +69,7 @@ export function CataloguePending({
   return (
     <div onSubmit={submitSearch} onClickCapture={pageClick}>
       {header}
-      <main id="main" className="mx-auto min-h-[55vh] max-w-6xl px-5 py-8 [overflow-wrap:anywhere]">
+      <main id="main" ref={main} tabIndex={-1} className="mx-auto min-h-[55vh] max-w-6xl px-5 py-8 [overflow-wrap:anywhere]">
         {pending && fallback}
         <div hidden={pending} className="space-y-8">{children}</div>
       </main>

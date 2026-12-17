@@ -3,7 +3,7 @@
 // Adapted from the supplied Lightswind Expandable Search Bar.
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {motion, useReducedMotion} from "framer-motion";
-import {Search, X} from "lucide-react";
+import {ArrowLeft, Search, X} from "lucide-react";
 import {cn} from "@/lib/utils";
 
 interface ExpandableSearchBarProps {
@@ -95,18 +95,14 @@ export function ExpandableSearchBar({
       <button
         ref={trigger}
         type="button"
-        aria-label="Open search"
+        aria-label={expanded ? "Close search" : "Open search"}
         aria-expanded={expanded}
         aria-controls={fieldId}
         aria-keyshortcuts="Control+K Meta+K"
-        tabIndex={expanded ? -1 : 0}
-        onClick={() => {
-          setExpanded(true);
-          input.current?.focus();
-        }}
+        onClick={() => setExpanded(!expanded)}
         className="absolute inset-y-0 left-0 inline-flex w-11 items-center justify-center rounded-full bg-transparent p-0 text-inherit hover:bg-black/5"
       >
-        <Search aria-hidden="true" size={17}/>
+        {expanded ? <ArrowLeft aria-hidden="true" size={17}/> : <Search aria-hidden="true" size={17}/>}
       </button>
       <div id={fieldId} hidden={!expanded} className="min-w-0 flex-1 overflow-hidden rounded-full [&_:focus-visible]:outline-offset-[-3px]">
         <div className="flex min-w-0 items-center pl-10">

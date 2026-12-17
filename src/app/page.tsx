@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+import {previewMetadata} from "@/lib/storefront-seo";
 import {StoreHome} from "@/features/catalogue/home";
 
 export const dynamic="force-dynamic";
+export const metadata=previewMetadata("/","Sanjora Atelier");
 
 export default async function Home() {
   if(process.env.APP_ENV==="local" && process.env.SUPABASE_URL)
