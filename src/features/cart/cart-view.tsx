@@ -1,10 +1,18 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
+import { ArrowRight, ShoppingBag } from "lucide-react";
+import { slug } from "@/lib/validation/discovery";
+import "./cart.css";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { money } from "@/lib/money";
-import type { CartLine } from "@/lib/validation/checkout";
+import { MAX_UNITS, type CartLine } from "@/lib/validation/checkout";
 import { lookupGuestCart, mergeGuestCart, readCart, updateCart } from "./actions";
 import { clearGuest, onGuestChange, readGuest, writeGuest } from "./guest";
+import {
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/lightswind/dialog";
+import { Stepper } from "@/components/lightswind/stepper";
 
 export const cartMessages: Record<string, string> = {
   short: "Only the available quantity can be added.", unavailable: "This piece is no longer available.",
@@ -21,6 +29,8 @@ export const cartMessages: Record<string, string> = {
 export function useCart(signedIn: boolean, initial: CartLine[]) {
   const [lines, setLines] = useState(initial);
   const [message, setMessage] = useState("");
+  // The server cannot know a guest basket. Don't flash an empty state while reading it.
+  const [guestReady, setGuestReady] = useState(signedIn);
 
   const refresh = useCallback(async () => {
     if (signedIn) {
@@ -51,7 +61,11 @@ export function useCart(signedIn: boolean, initial: CartLine[]) {
           setMessage(result.unknown ? result.unknown + " saved item(s) are no longer sold and were not added."
             : "Items from this browser were added to your cart.");
         } else setMessage(cartMessages[result.status] ?? cartMessages.error);
-      } else if (!signedIn) await refresh();
+      } else if (!signedIn) {
+        try { await refresh(); }
+        catch { if (live) setMessage(cartMessages.error); }
+        finally { if (live) setGuestReady(true); }
+      }
     })();
     const tick = () => { if (!document.hidden) void refresh(); };
     const timer = setInterval(tick, 45000);
@@ -74,10 +88,11 @@ export function useCart(signedIn: boolean, initial: CartLine[]) {
       if (!fresh?.sellable) return setMessage(cartMessages.unavailable);
       if (quantity > fresh.available) return setMessage(cartMessages.short);
     }
-    writeGuest(readGuest().lines.map(l => l.id === line.id ? { ...l, quantity } : l).filter(l => l.quantity > 0));
+    const saved = writeGuest(readGuest().lines.map(l => l.id === line.id ? { ...l, quantity } : l).filter(l => l.quantity > 0));
+    if (!saved) setMessage(cartMessages.error);
   }, [signedIn]);
 
-  return { lines, message, change };
+  return { lines, message, change, guestReady };
 }
 
 export function lineProblem(line: CartLine) {
@@ -87,49 +102,100 @@ export function lineProblem(line: CartLine) {
   return null;
 }
 
+export function CartThumbnail({line}: {line: CartLine}) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !line.sellable || !slug(line.slug)) return <div className="grid size-14 place-items-center rounded-md bg-[#f4e6db]">
+    <ShoppingBag aria-hidden="true" size={21}/>
+  </div>;
+  return <Image unoptimized alt="" width={56} height={56} className="size-14 rounded-md bg-[#f4e6db] object-contain"
+    src={"/shop/photo/"+line.slug} onError={() => setFailed(true)}/>;
+}
+
 export function CartView({ signedIn, initial }: { signedIn: boolean; initial: CartLine[] }) {
-  const { lines, message, change } = useCart(signedIn, initial);
+  const { lines, message, change, guestReady } = useCart(signedIn, initial);
   const [pending, start] = useTransition();
+  const [removeId, setRemoveId] = useState<string | null>(null);
+  // Reflect stock refreshes instead of holding a stale copy of the selected line.
+  const selected = lines.find(line => line.id === removeId);
+  // If another tab removed it, re-adding the same item must not reopen the dialog.
+  if (removeId && !selected) setRemoveId(null);
   const subtotal = lines.reduce((sum, l) => sum + (l.sellable ? l.price * l.quantity : 0), 0);
   const blocked = lines.some(l => lineProblem(l));
   const control = "rounded-md border border-current/30 bg-transparent px-3 py-2 text-inherit hover:bg-black/5";
 
-  return <section aria-labelledby="cart-title" className="space-y-6 font-sans">
-    <h1 id="cart-title" className="font-serif text-4xl">Your cart</h1>
-    <p role="status" className="min-h-5 text-sm">{message}</p>
-    {!lines.length ? <p>Your cart is empty. <Link className="underline underline-offset-4" href="/shop">Browse jewellery</Link></p> : <>
-      <ul className="divide-y divide-current/20 border-y border-current/20">
+  return <section aria-labelledby="cart-title" className="atelier-cart font-sans">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4">
+      <h1 id="cart-title" tabIndex={-1} className="font-serif text-4xl tracking-tight sm:text-5xl">Your cart</h1>
+      {!!lines.length && <Link className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" href="/shop">Continue shopping</Link>}
+    </div>
+    <p role="status" className="mb-5 text-sm font-medium empty:mb-0">{message}</p>
+    {!guestReady ? <>
+      <p role="status" className="cart-loading text-sm">Checking your cart…</p>
+      <noscript>Enable JavaScript to load items saved in this browser. <Link href="/shop" className="underline">Browse jewellery</Link></noscript>
+    </> : !lines.length ? <div className="flex flex-col items-center gap-5 border-y border-current/20 py-14 text-center">
+      <ShoppingBag aria-hidden="true" size={36} strokeWidth={1.2}/>
+      <p className="font-serif text-2xl">{message ? "Your cart couldn’t be loaded." : "Your cart is empty."}</p>
+      {message ? <a href="/cart" className="cart-action">Retry</a> :
+        <Link href="/shop" className="cart-action">Browse jewellery <ArrowRight aria-hidden="true" size={17}/></Link>}
+    </div> : <div className="cart-layout">
+      <ul className="min-w-0 divide-y divide-current/20 border-y border-current/20">
         {lines.map(line => {
           const problem = lineProblem(line);
-          return <li key={line.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+          return <li key={line.id} className="cart-line">
+            <div className="cart-photo"><CartThumbnail line={line}/></div>
             <div className="min-w-0 space-y-1">
-              {line.slug ? <Link className="font-serif text-xl underline-offset-4 hover:underline" href={"/shop/product/" + line.slug}>{line.name}</Link>
-                : <span className="font-serif text-xl">{line.name}</span>}
+              {line.slug ? <Link className="font-serif text-2xl leading-tight underline-offset-4 hover:underline" href={"/shop/product/" + line.slug}>{line.name}</Link>
+                : <span className="font-serif text-2xl leading-tight">{line.name}</span>}
               <p className="text-sm">{[line.material, line.size].filter(Boolean).join(" · ")}</p>
-              {line.sellable && <p className="text-sm">{money(line.price)} each</p>}
+              {line.sellable && <p className="text-sm font-medium tabular-nums">{money(line.price)} each</p>}
               {problem && <p className="text-sm font-semibold text-[#8a1f2d]">{problem}</p>}
             </div>
-            <div className="flex items-center gap-2" role="group" aria-label={"Quantity of " + line.name}>
-              <button type="button" className={control} disabled={pending} aria-label={"Decrease " + line.name}
-                onClick={() => start(() => change(line, line.quantity - 1))}>−</button>
-              <span className="min-w-8 text-center" aria-live="polite">{line.quantity}</span>
-              <button type="button" className={control} disabled={pending || !line.sellable || line.quantity >= line.available}
-                aria-label={"Increase " + line.name} onClick={() => start(() => change(line, line.quantity + 1))}>+</button>
-              <button type="button" className={control + " ml-2"} disabled={pending}
-                onClick={() => start(() => change(line, 0))}>Remove</button>
+            <div className="cart-adjust">
+              <Stepper value={line.quantity} min={0} max={line.sellable ? Math.min(MAX_UNITS, line.available) : 0}
+                disabled={pending} label={"Quantity of " + line.name}
+                decrementLabel={"Decrease " + line.name} incrementLabel={"Increase " + line.name}
+                onChange={quantity => quantity === 0 ? setRemoveId(line.id) : start(() => change(line, quantity))} />
+              <button type="button" className="min-h-11 bg-transparent px-2 text-sm text-inherit underline underline-offset-4 hover:bg-black/5" disabled={pending}
+                aria-label={"Remove " + line.name} aria-haspopup="dialog"
+                onClick={() => setRemoveId(line.id)}>Remove</button>
             </div>
           </li>;
         })}
       </ul>
-      <div className="space-y-2">
-        <p className="flex justify-between text-lg"><span>Subtotal including GST</span><strong>{money(subtotal)}</strong></p>
-        <p className="text-sm">Delivery is ₹50 below ₹500 and free from ₹500. The final total, GST breakdown and
-          rounding are confirmed at checkout. Items in your cart are not reserved.</p>
-      </div>
-      {blocked ? <p className="text-sm font-semibold">Resolve the items marked above to continue.</p>
-        : signedIn ? <a className="inline-block rounded-md bg-[#522c36] px-5 py-3 text-white hover:bg-[#713d4b]" href="/checkout">Continue to checkout</a>
-        : <p><Link className="inline-block rounded-md bg-[#522c36] px-5 py-3 text-white hover:bg-[#713d4b]" href="/auth/signin">Sign in to check out</Link>
-          <span className="mt-2 block text-sm">This cart is saved in this browser and joins your account cart after you sign in and return here.</span></p>}
-    </>}
+      <section className="cart-summary" aria-labelledby="cart-review">
+        <h2 id="cart-review" className="font-serif text-2xl">Order summary</h2>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-current/20 pb-3">
+          <span>Subtotal including GST</span>
+          <strong key={subtotal} className="cart-amount text-xl tabular-nums">{money(subtotal)}</strong>
+        </p>
+        <p>Delivery is ₹50 below ₹500 and free from ₹500.</p>
+        <p>The final total, GST breakdown and rounding are confirmed at checkout. Items in your cart are not reserved.</p>
+        {blocked ? <p className="font-semibold text-[#8a1f2d]">Resolve the items marked above to continue.</p>
+          : signedIn ? <a className="cart-action" href="/checkout">Continue to checkout <ArrowRight aria-hidden="true" size={17}/></a>
+          : <>
+            <Link className="cart-action" href="/auth/signin">Sign in to check out <ArrowRight aria-hidden="true" size={17}/></Link>
+            <p>This cart is saved in this browser and joins your account cart after you sign in and return here.</p>
+          </>}
+      </section>
+    </div>}
+    <Dialog open={!!selected} onOpenChange={open => { if (!open) setRemoveId(null); }}>
+      {selected && <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Remove from cart?</DialogTitle>
+          <DialogDescription>
+            {selected.quantity > 1 ? "All " + selected.quantity + " units of " : ""}
+            <strong>{selected.name}</strong> will be removed from your cart.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose className={control + " min-h-12"}>Keep item</DialogClose>
+          <DialogClose disabled={pending} className="min-h-12" onClick={() => {
+            start(() => change(selected, 0));
+            // The original trigger can disappear after a confirmed removal.
+            requestAnimationFrame(() => document.getElementById("cart-title")?.focus());
+          }}>Remove item</DialogClose>
+        </DialogFooter>
+      </DialogContent>}
+    </Dialog>
   </section>;
 }

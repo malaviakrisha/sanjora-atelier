@@ -39,6 +39,7 @@ export async function checkEmptyStore(site,setOffline,setDiscoveryLatency){
     await loading.waitFor({state:"detached"});
     await page.waitForURL(url=>url.pathname==="/shop"&&url.searchParams.get("q")==="gold & silver");
     setDiscoveryLatency(0);
+    await page.locator("main summary").press("Enter");
     assert.equal(await page.getByRole("searchbox",{name:"Search jewellery"}).inputValue(),"gold & silver");
     assert.equal((await page.request.get(site+"/shop/category/rings")).status(),404);
     console.log("Search skeleton, reduced motion and hidden category status passed");
@@ -205,6 +206,7 @@ export async function journey(owner,site){
   await shopMenu.click();
   await guest.getByRole("link",{name:"Shop all jewellery",exact:true}).waitFor();
   await shopMenu.press("Escape");
+  await guest.locator("main summary").press("Enter");
   await guest.getByRole("searchbox").focus();
   await guest.keyboard.type("silver");
   await guest.keyboard.press("Tab");
@@ -254,6 +256,7 @@ export async function journey(owner,site){
   await guest.getByRole("button",{name:"Apply filters"}).press("Enter");
   await guest.waitForURL("**/shop?q=silver**");
   assert.equal(new URL(guest.url()).searchParams.get("stock"),"1");
+  await guest.locator("main details:not([open]) summary").press("Enter");
   assert(await inStock.isChecked());
   console.log("Stock checkbox keyboard, focus, touch and submitted state passed");
   const link=guest.getByRole("link",{name:/Test ring/});

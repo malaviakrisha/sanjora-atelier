@@ -1,0 +1,175 @@
+.home {
+  --rose: var(--sj-ink, #522c36);
+  --muted-rose: #804e53;
+  --gilt: #976d45;
+  --rule: rgb(82 44 54 / 22%);
+  display: grid;
+  gap: clamp(2.75rem, 6vw, 5.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 1rem;
+}
+
+.cover {
+  background: linear-gradient(115deg, #f7ece1 8%, #f2dfd4 92%);
+  color: var(--rose);
+}
+
+.cover h1 {
+  margin-top: 1.45rem;
+  font-size: clamp(3.25rem, 7.1vw, 6.1rem);
+  line-height: .98;
+  letter-spacing: -.052em;
+}
+
+.cover h1 em {
+  display: block;
+  color: var(--muted-rose);
+  letter-spacing: -.054em;
+}
+
+.cover p > span {
+  position: relative;
+  width: 2.35rem;
+  background: var(--gilt);
+}
+
+.cover p > span::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: .42rem;
+  aspect-ratio: 1;
+  transform: translateY(-50%) rotate(45deg);
+  background: inherit;
+}
+
+.primary, .more, .collections a {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.primary, .more {
+  font: 500 .875rem/1.35 var(--font-sans, system-ui, sans-serif);
+}
+
+.primary {
+  color: var(--sj-paper, #fffaf3);
+  background: var(--rose);
+  padding: 1.05rem 1.4rem;
+  border-radius: .2rem;
+  gap: 1.8rem;
+}
+
+.primary svg, .more svg, .collections svg { flex-shrink: 0; }
+.primary:is(:hover, :focus-visible) { background: #713d4b; }
+.more:is(:hover, :focus-visible), .collections a:is(:hover, :focus-visible) {
+  color: var(--muted-rose);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  align-items: center;
+  margin-bottom: clamp(1rem, 2vw, 1.6rem);
+}
+
+.home h2 {
+  font-size: clamp(2rem, 3.7vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.home h2 em { color: var(--muted-rose); }
+
+.directory {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.categories, .collections { min-width: 0; }
+.categories a > span:nth-child(2), .collections a {
+  font-size: clamp(1.25rem, 2.2vw, 2rem);
+  line-height: 1.22;
+  letter-spacing: -.026em;
+}
+
+.collections {
+  display: grid;
+  column-gap: 1.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.collections a {
+  width: 100%;
+  border-top: 1px solid var(--rule);
+  padding: 1.1rem 0;
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+}
+
+/* Two readable columns on compact phones; fall back to one for narrow
+   windows or increased default text size. Keep the shared card markup. */
+@media (min-width: 20rem) and (max-width: 26.24rem) {
+  .edit > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: .875rem;
+    row-gap: 1.75rem;
+  }
+  .edit h3 { font-size: 1.1rem; }
+  .edit li strong { font-variant-numeric: tabular-nums; }
+}
+
+@media (min-width: 48rem) {
+  .directory {
+    grid-template-columns: 1fr 1.75fr;
+    gap: clamp(2rem, 5vw, 4.5rem);
+  }
+  .directory h2 em { display: block; }
+  .categories a { padding-block: 1.25rem; }
+}
+
+@media (max-width: 47.99rem) {
+  .cover { text-align: center; }
+  .cover > div:first-child { padding-block: 1.65rem 1.55rem; }
+  /* The masthead already names the brand; let the heading lead on small phones. */
+  .cover > div:first-child > p { display: none; }
+  .cover h1 { margin-top: 0; font-size: clamp(3.15rem, 12.75vw, 4.5rem); }
+  .cover h1 + div { margin-top: 1.4rem; }
+  .cover > div:has(> a > img), .cover > div:has(> img) { margin: 0; }
+  .primary { gap: 1rem; padding: .95rem 1.15rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .primary, .primary svg, .more svg, .collections svg {
+    transition: transform .32s cubic-bezier(.2,.75,.25,1), background-color .2s;
+  }
+  .primary:is(:hover, :focus-visible) svg, .more:is(:hover, :focus-visible) svg {
+    transform: translateX(.25rem);
+  }
+  .collections a:is(:hover, :focus-visible) svg { transform: translate(.15rem, -.15rem); }
+  .primary:active { transform: scale(.98); }
+  .cover p > span { animation: draw .65s ease-out both; transform-origin: left; }
+  .cover h1 em { animation: settle .65s cubic-bezier(.2,.75,.25,1) both; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home h2 {
+      animation: lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes lift { from { transform: translateY(.55rem); } to { transform: translateY(0); } }
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes settle { from { transform: translateY(.16em); } to { transform: translateY(0); } }

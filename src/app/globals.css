@@ -1,5 +1,15 @@
 @import "tailwindcss" source("../");
 
+/* The storefront keeps a warm-paper backdrop and one consistent focus tone. */
+:root {
+  --sj-ink: #522c36;
+  --sj-paper: #fffaf3;
+  --sj-sand: #f4e6db;
+  --sj-focus: #965820;
+}
+html { background-color: var(--sj-paper); }
+::selection { background: #e9c9bb; color: var(--sj-ink); }
+
 @keyframes lightswind-skeleton-wave {
   to { transform: translateX(100%); }
 }
@@ -8,13 +18,13 @@
   form { @apply font-sans text-sm; }
   input:not([type="hidden"]) { @apply mt-2 block w-full rounded-md border border-[#af9389] bg-white p-3; }
   button { @apply cursor-pointer rounded-md bg-[#522c36] px-5 py-3 text-white hover:bg-[#713d4b] disabled:opacity-60; }
-  :focus-visible { outline: 3px solid #965820; outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--sj-focus); outline-offset: 3px; }
   /* Keep focused elements and anchor targets clear of the storefront's fixed top bar. */
   html { scroll-padding-top: 3rem; }
 }
 
 body {
   background: radial-gradient(ellipse at top, #fffdf6, #f8eee6);
-  color: #522c36;
+  color: var(--sj-ink);
   font-family: Georgia, "Times New Roman", serif;
 }
