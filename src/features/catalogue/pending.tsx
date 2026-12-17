@@ -39,7 +39,8 @@ export function CataloguePending({
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.method !== "get" || form.target) return;
 
     const destination = new URL(form.action);
-    if (destination.origin !== location.origin || destination.pathname !== "/shop") return;
+    if(destination.origin!==location.origin ||
+      !/^\/shop(?:\/(?:category|collection)\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(destination.pathname)) return;
 
     const fields = new URLSearchParams();
     for (const [name, value] of new FormData(form)) {
@@ -69,7 +70,7 @@ export function CataloguePending({
   return (
     <div onSubmit={submitSearch} onClickCapture={pageClick}>
       {header}
-      <main id="main" ref={main} tabIndex={-1} className="mx-auto min-h-[55vh] max-w-6xl px-5 py-8 [overflow-wrap:anywhere]">
+      <main id="main" ref={main} tabIndex={-1} className="atelier-wrap min-h-[55vh] py-8 [overflow-wrap:anywhere]">
         {pending && fallback}
         <div hidden={pending} className="space-y-8">{children}</div>
       </main>

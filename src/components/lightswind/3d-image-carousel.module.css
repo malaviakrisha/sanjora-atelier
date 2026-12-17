@@ -1,0 +1,141 @@
+.carousel {
+  --card: min(74%, clamp(260px, 27vw, 340px));
+  color: var(--sj-paper);
+  background: var(--sj-deep);
+  font: 400 15px/1.4 var(--sj-interface);
+  text-align: center;
+  isolation: isolate;
+}
+.rail {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  padding-block: 8px;
+  scrollbar-width: thin;
+}
+.slide {
+  flex: none;
+  width: var(--card);
+  scroll-snap-align: center;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.slide:first-child { margin-inline-start: calc((100% - var(--card)) / 2); }
+.slide:last-child { margin-inline-end: calc((100% - var(--card)) / 2); }
+.photo {
+  display: grid;
+  aspect-ratio: 17 / 21;
+  place-items: center;
+  border-radius: 16px;
+  overflow: hidden;
+  color: var(--sj-ink-2);
+  background: var(--sj-blush);
+  box-shadow: 0 24px 48px -26px rgb(0 0 0 / .7);
+}
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding-top: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sj-blush);
+}
+.name {
+  font: 500 24px/1.1 var(--sj-display);
+  color: var(--sj-paper);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.action {
+  display: none;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 22px;
+  margin-top: 8px;
+  border-radius: 999px;
+  color: var(--sj-deep);
+  background: var(--sj-paper);
+  font-weight: 500;
+}
+.controls, .dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.controls { gap: 8px; margin-top: 12px; }
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border-radius: 50%;
+}
+.controls > button { border: 1px solid rgb(255 250 243 / .55); }
+.controls > button:is(:hover, :focus-visible) {
+  color: var(--sj-deep);
+  background: var(--sj-paper);
+}
+.dots button::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: .5;
+}
+.dots button:is(:hover, :focus-visible, [aria-current])::after { opacity: 1; }
+.dots button[aria-current]::after { width: 24px; }
+.carousel :focus-visible {
+  outline: 2px solid var(--sj-paper);
+  outline-offset: 3px;
+}
+
+@media (max-width: 389px) {
+  .dots { order: 1; flex-basis: 100%; }
+}
+
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .rail[data-cascade] {
+    display: grid;
+    justify-items: center;
+    perspective: 1600px;
+    overflow: clip;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+  .rail[data-cascade] .slide {
+    grid-area: 1 / 1;
+    margin: 0;
+    transform-origin: 50% 35%;
+    transition: transform 500ms var(--sj-ease), opacity 450ms var(--sj-ease);
+    cursor: grab;
+  }
+  .rail[data-cascade] .slide:active { cursor: grabbing; }
+  .slide[data-position="now"] { z-index: 3; cursor: pointer; }
+  .slide[data-position="prev"], .slide[data-position="next"] { z-index: 2; opacity: .62; }
+  .slide[data-position="prev2"], .slide[data-position="next2"] { z-index: 1; opacity: .38; }
+  .slide[data-position="prev"] { transform: translateX(-86%) translateZ(-220px) rotateY(32deg); }
+  .slide[data-position="next"] { transform: translateX(86%) translateZ(-220px) rotateY(-32deg); }
+  .slide[data-position="prev2"] { transform: translateX(-168%) translateZ(-440px) rotateY(58deg); }
+  .slide[data-position="next2"] { transform: translateX(168%) translateZ(-440px) rotateY(-58deg); }
+  .slide[data-position="hidden"] { opacity: 0; transform: translateZ(-650px); }
+  .slide[data-position] .caption { padding-top: 28px; }
+  .slide[data-position]:not([data-position="now"]) .caption { visibility: hidden; }
+  .slide[data-position] .name { font-size: 36px; }
+  .slide[data-position] .action { display: inline-flex; }
+  .slide[data-position]:is(:hover,:focus-visible) .action { background: var(--sj-blush); }
+  .controls > button { width: 48px; height: 48px; }
+  .controls button, .action { transition: background-color 160ms var(--sj-ease), color 160ms var(--sj-ease); }
+}

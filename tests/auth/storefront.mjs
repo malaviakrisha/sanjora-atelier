@@ -2,6 +2,21 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {resolve} from "node:path";
 
+async function openPhoneMenu(page) {
+  const trigger=page.getByRole("link",{name:"Open menu",exact:true});
+  await trigger.click();
+  const sheet=page.getByRole("dialog",{name:"Shop",exact:true});
+  await sheet.waitFor();
+  return {sheet,trigger};
+}
+
+async function openPhoneFilters(page) {
+  await page.getByRole("button",{name:/^Filters(?: \d+)?$/}).press("Enter");
+  const sheet=page.getByRole("dialog",{name:"Filters",exact:true});
+  await sheet.waitFor();
+  return sheet;
+}
+
 export async function checkEmptyStore(site,setOffline,setDiscoveryLatency){
   const {chromium}=createRequire(resolve(".tools/browser/package.json"))("playwright-core");
   const browser=await chromium.launch({channel:"chrome",headless:true});
@@ -39,11 +54,20 @@ export async function checkEmptyStore(site,setOffline,setDiscoveryLatency){
     await loading.waitFor({state:"detached"});
     await page.waitForURL(url=>url.pathname==="/shop"&&url.searchParams.get("q")==="gold & silver");
     setDiscoveryLatency(0);
-    await page.locator("main summary").press("Enter");
-    assert.equal(await page.getByRole("searchbox",{name:"Search jewellery"}).inputValue(),"gold & silver");
+    const filters=await openPhoneFilters(page);
+    assert.equal(await filters.getByRole("searchbox",{name:"Search jewellery"}).inputValue(),"gold & silver");
+    await page.keyboard.press("Escape");
+    await filters.waitFor({state:"hidden"});
     assert.equal((await page.request.get(site+"/shop/category/rings")).status(),404);
     console.log("Search skeleton, reduced motion and hidden category status passed");
     console.log("Expandable search touch, shortcut, clear, Escape and submission passed");
+    const mobile=await openPhoneMenu(page);
+    assert(await mobile.sheet.getByRole("link",{name:"Shop all jewellery",exact:true}).isVisible());
+    await page.keyboard.press("Escape");
+    await mobile.sheet.waitFor({state:"hidden"});
+    await page.waitForFunction(()=>document.activeElement.getAttribute("aria-label")==="Open menu");
+    // The desktop flyouts remain an independent keyboard interaction.
+    await page.setViewportSize({width:1366,height:900});
     const nav=page.getByRole("navigation",{name:"Main"});
     const shop=nav.getByRole("button",{name:"Shop"});
     const help=nav.getByRole("button",{name:"Help"});
@@ -145,10 +169,10 @@ export async function checkPagination(browser,site,client,setDiscoveryLatency){
     await guest.goto(site+"/shop?q=Paging+sample&sort=high");
     await guest.getByRole("heading",{name:"Paging sample 75",exact:true}).waitFor();
     // Wait for the storefront controls to hydrate before testing client navigation.
-    const shopMenu=guest.getByRole("navigation",{name:"Main"}).getByRole("button",{name:"Shop"});
-    await shopMenu.click();
-    await guest.getByRole("link",{name:"Shop all jewellery",exact:true}).waitFor();
-    await shopMenu.press("Escape");
+    const mobile=await openPhoneMenu(guest);
+    await mobile.sheet.getByRole("link",{name:"Shop all jewellery",exact:true}).waitFor();
+    await guest.keyboard.press("Escape");
+    await mobile.sheet.waitFor({state:"hidden"});
     setDiscoveryLatency(1600);
     const loading=guest.getByRole("region",{name:"Catalogue results"});
     await Promise.all([loading.waitFor(),next.press("Enter")]);
@@ -196,25 +220,20 @@ export async function journey(owner,site){
   await guest.waitForURL(site+"/");
   await guest.getByRole("heading",{name:"Everyday jewellery"}).waitFor();
   await fits();
-  const menu=guest.getByRole("navigation",{name:"Main"});
-  await menu.getByRole("button",{name:"Shop"}).click();
-  await menu.getByRole("link",{name:"Rings",exact:true}).click();
+  const mobile=await openPhoneMenu(guest);
+  await mobile.sheet.getByRole("link",{name:"Rings",exact:true}).click();
   await guest.waitForURL("**/shop/category/rings");
   await checkBreadcrumb("Rings");
   await fits();
-  const shopMenu=guest.getByRole("navigation",{name:"Main"}).getByRole("button",{name:"Shop"});
-  await shopMenu.click();
-  await guest.getByRole("link",{name:"Shop all jewellery",exact:true}).waitFor();
-  await shopMenu.press("Escape");
-  await guest.locator("main summary").press("Enter");
-  await guest.getByRole("searchbox").focus();
-  await guest.keyboard.type("silver");
-  await guest.keyboard.press("Tab");
-  assert.equal(await guest.evaluate(()=>document.activeElement.name),"category");
-  const lowerPrice=guest.getByRole("slider",{name:"Minimum price",exact:true});
+  const filterSheet=await openPhoneFilters(guest);
+  const filterSearch=filterSheet.getByRole("searchbox",{name:"Search jewellery"});
+  await filterSearch.fill("silver");
+  await filterSearch.press("Tab");
+  const lowerPrice=filterSheet.getByRole("slider",{name:"Minimum price",exact:true});
+  assert(await lowerPrice.evaluate(control=>control===document.activeElement));
   const upperPrice=guest.getByRole("slider",{name:"Maximum price",exact:true});
-  const minPrice=guest.getByLabel("Min ₹");
-  const maxPrice=guest.getByLabel("Max ₹");
+  const minPrice=filterSheet.getByLabel("Min ₹");
+  const maxPrice=filterSheet.getByLabel("Max ₹");
   await lowerPrice.press("ArrowRight");
   assert.equal(await minPrice.inputValue(),"1");
   await lowerPrice.press("Home");
@@ -249,15 +268,17 @@ export async function journey(owner,site){
   assert(await inStock.isChecked());
   assert.equal(await inStock.evaluate(input=>getComputedStyle(input.nextElementSibling).outlineStyle),"solid");
   assert.equal(await inStock.evaluate(input=>getComputedStyle(input.nextElementSibling).color),"rgb(255, 255, 255)");
-  await guest.getByText("In stock only",{exact:true}).tap();
+  await filterSheet.getByText("In stock only",{exact:true}).tap();
   assert(!(await inStock.isChecked()));
-  await guest.getByText("In stock only",{exact:true}).tap();
+  await filterSheet.getByText("In stock only",{exact:true}).tap();
   assert(await inStock.isChecked());
   await guest.getByRole("button",{name:"Apply filters"}).press("Enter");
-  await guest.waitForURL("**/shop?q=silver**");
+  await guest.waitForURL("**/shop/category/rings?q=silver**");
   assert.equal(new URL(guest.url()).searchParams.get("stock"),"1");
-  await guest.locator("main details:not([open]) summary").press("Enter");
+  const after=await openPhoneFilters(guest);
   assert(await inStock.isChecked());
+  await guest.keyboard.press("Escape");
+  await after.waitFor({state:"hidden"});
   console.log("Stock checkbox keyboard, focus, touch and submitted state passed");
   const link=guest.getByRole("link",{name:/Test ring/});
   await link.press("Enter");

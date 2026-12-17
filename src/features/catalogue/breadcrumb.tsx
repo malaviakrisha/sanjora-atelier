@@ -8,7 +8,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/lightswind/breadcrumb";
 
-export function CatalogueBreadcrumb({current}: {current: string}) {
+export function CatalogueBreadcrumb({current}: {current?: string}) {
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -17,12 +17,14 @@ export function CatalogueBreadcrumb({current}: {current: string}) {
         </BreadcrumbItem>
         <BreadcrumbItem>
           <BreadcrumbSeparator />
-          <BreadcrumbLink asChild><Link href="/shop">All jewellery</Link></BreadcrumbLink>
+          {current
+            ? <BreadcrumbLink asChild><Link href="/shop">All jewellery</Link></BreadcrumbLink>
+            : <BreadcrumbPage>All jewellery</BreadcrumbPage>}
         </BreadcrumbItem>
-        <BreadcrumbItem>
+        {current&&<BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbPage>{current}</BreadcrumbPage>
-        </BreadcrumbItem>
+        </BreadcrumbItem>}
       </BreadcrumbList>
     </Breadcrumb>
   );

@@ -1,0 +1,123 @@
+.sj-piece > nav { margin-block: -.5rem 1rem; }
+.sj-piece-grid { display: grid; align-items: start; gap: clamp(1.5rem, 5vw, 4rem); }
+.sj-piece-figure { position: relative; min-width: 0; }
+.sj-piece-lens > div:first-child {
+  border-radius: 12px;
+  background: var(--sj-blush);
+}
+.sj-piece-lens img { background: var(--sj-blush); }
+.sj-piece-lens button { min-width: 44px; border-radius: 8px; }
+.sj-piece-zoom-hint { display: none; }
+.sj-piece-info {
+  min-width: 0;
+  display: grid;
+  gap: 1.25rem;
+  font: 400 1rem/1.65 var(--sj-interface);
+}
+.sj-piece-title { display: grid; gap: .625rem; }
+.sj-piece-category {
+  width: fit-content;
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sj-gilt-text);
+  text-underline-offset: 4px;
+}
+.sj-piece-category:hover { text-decoration: underline; }
+.sj-piece-category::before {
+  content: "";
+  width: 1.25rem;
+  height: 1px;
+  background: var(--sj-gilt);
+}
+.sj-piece-title h1 {
+  margin: 0;
+  font: 500 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--sj-display);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.sj-piece-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: .625rem; }
+.sj-piece-price span { font: 500 2rem/1.2 var(--sj-display); font-variant-numeric: tabular-nums; }
+.sj-piece-price small { font-size: .875rem; color: var(--sj-muted); }
+.sj-piece-stock { display: flex; align-items: center; gap: .5rem; font-size: .9375rem; }
+.sj-piece-stock > span[aria-hidden] { width: .5rem; height: .5rem; border-radius: 50%; background: var(--sj-ink-2); }
+.sj-piece-stock[data-available="true"] > span[aria-hidden] { background: var(--sj-success); }
+.sj-piece-description { color: var(--sj-ink-2); white-space: pre-line; }
+.sj-piece-contact:empty { display: none; }
+.sj-piece-contact p { margin: 0; }
+.sj-piece-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  border-block: 1px solid var(--sj-hairline);
+  padding-block: .75rem;
+  color: var(--sj-ink-2);
+  font-size: .875rem;
+}
+.sj-piece-facts li { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.sj-piece-facts li svg { flex: none; color: var(--sj-gilt-text); }
+.sj-piece-facts a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: 4px; }
+.sj-piece-specs h2 button { min-height: 3.5rem; margin-bottom: 0; font: 500 1.45rem/1.2 var(--sj-display); }
+.sj-piece-specs dt { color: var(--sj-muted); }
+.sj-piece-specs dd { min-width: 0; }
+.sj-piece-related { margin-block-start: clamp(3.5rem, 8vw, 7rem); }
+.sj-piece-related h2 { margin-bottom: 1.25rem; font: 500 clamp(2.125rem, 5vw, 3.25rem)/1.1 var(--sj-display); }
+@media (min-width: 60rem) {
+  .sj-piece-grid { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
+}
+@media (min-width: 68.75rem) and (min-height: 45rem) {
+  .sj-piece-figure { position: sticky; top: calc(var(--sj-notice-height) + var(--sj-header-height) + 1.5rem); }
+}
+@media (min-width: 68.75rem) and (hover: hover) and (pointer: fine) {
+  .sj-piece-zoom-hint {
+    position: absolute;
+    top: .75rem;
+    left: .75rem;
+    display: block;
+    border-radius: 8px;
+    background: var(--sj-paper);
+    padding: .375rem .625rem;
+    font: .8125rem/1.25 var(--sj-interface);
+    pointer-events: none;
+  }
+}
+@media (max-width: 47.999rem) {
+  .sj-piece-lens { position: relative; }
+  .sj-piece-lens > div:last-child { margin-block-start: 0; }
+  .sj-piece-lens [aria-controls][aria-pressed] {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: .625rem;
+    inset-inline-end: .625rem;
+    min-height: 44px;
+    background: var(--sj-paper);
+    color: var(--sj-ink);
+  }
+  .sj-piece-lens [aria-controls][aria-pressed="true"] {
+    background: var(--sj-ink);
+    color: var(--sj-paper);
+  }
+  .sj-piece-related > ul {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 62%);
+    overflow-x: auto;
+    scroll-snap-type: inline mandatory;
+    padding: .25rem .25rem .75rem;
+  }
+  .sj-piece-related > ul > li { scroll-snap-align: start; }
+}
+@media (scripting: none) {
+  .sj-piece-lens button, .sj-piece-zoom-hint { display: none; }
+}
+.sj-piece-stock small { color: var(--sj-muted); padding-inline-start: .25rem; }
+
+/* On short phones, bring the product details closer without cropping the photo. */
+@media (max-width: 47.999rem) and (max-height: 45rem) {
+  .sj-piece-lens img {
+    max-block-size: clamp(8.5rem, 28svh, 13.5rem);
+    object-fit: contain;
+  }
+}

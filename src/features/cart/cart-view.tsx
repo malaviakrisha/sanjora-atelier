@@ -104,10 +104,10 @@ export function lineProblem(line: CartLine) {
 
 export function CartThumbnail({line}: {line: CartLine}) {
   const [failed, setFailed] = useState(false);
-  if (failed || !line.sellable || !slug(line.slug)) return <div className="grid size-14 place-items-center rounded-md bg-[#f4e6db]">
+  if (failed || !line.sellable || !slug(line.slug)) return <div className="grid size-14 place-items-center rounded-lg bg-atelier-blush">
     <ShoppingBag aria-hidden="true" size={21}/>
   </div>;
-  return <Image unoptimized alt="" width={56} height={56} className="size-14 rounded-md bg-[#f4e6db] object-contain"
+  return <Image unoptimized alt="" width={56} height={56} className="size-14 rounded-lg bg-atelier-blush object-contain"
     src={"/shop/photo/"+line.slug} onError={() => setFailed(true)}/>;
 }
 
@@ -121,7 +121,7 @@ export function CartView({ signedIn, initial }: { signedIn: boolean; initial: Ca
   if (removeId && !selected) setRemoveId(null);
   const subtotal = lines.reduce((sum, l) => sum + (l.sellable ? l.price * l.quantity : 0), 0);
   const blocked = lines.some(l => lineProblem(l));
-  const control = "rounded-md border border-current/30 bg-transparent px-3 py-2 text-inherit hover:bg-black/5";
+  const control = "rounded-lg border border-current/30 bg-transparent px-3 py-2 text-inherit hover:bg-atelier-sand";
 
   return <section aria-labelledby="cart-title" className="atelier-cart font-sans">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4">
@@ -155,7 +155,7 @@ export function CartView({ signedIn, initial }: { signedIn: boolean; initial: Ca
                 disabled={pending} label={"Quantity of " + line.name}
                 decrementLabel={"Decrease " + line.name} incrementLabel={"Increase " + line.name}
                 onChange={quantity => quantity === 0 ? setRemoveId(line.id) : start(() => change(line, quantity))} />
-              <button type="button" className="min-h-11 bg-transparent px-2 text-sm text-inherit underline underline-offset-4 hover:bg-black/5" disabled={pending}
+              <button type="button" className="min-h-11 bg-transparent px-2 text-sm text-inherit underline underline-offset-4 hover:bg-atelier-sand" disabled={pending}
                 aria-label={"Remove " + line.name} aria-haspopup="dialog"
                 onClick={() => setRemoveId(line.id)}>Remove</button>
             </div>

@@ -3,7 +3,7 @@
 /** Hero Parallax · adapted from the supplied Lightswind UI source. © Lightswind Labs. */
 import Image from "next/image";
 import Link from "next/link";
-import {Pause, Play} from "lucide-react";
+import {ArrowUpRight, Pause, Play} from "lucide-react";
 import {
   motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue,
 } from "framer-motion";
@@ -33,6 +33,9 @@ export interface HeroParallaxProps {
   tilt?: number;
   pointerTilt?: boolean;
   containerRef?: RefObject<HTMLElement | null>;
+  /** One catalog photo and opt-in pointer tilt instead of the moving wall. */
+  display?: "wall" | "atelier";
+  atelierCredit?: ReactNode;
   height?: number | string;
   className?: string;
 }
@@ -152,7 +155,7 @@ function Wall({
   </div>;
 }
 
-export function HeroParallax(props:HeroParallaxProps) {
+function WallHero(props:HeroParallaxProps) {
   const {items, eyebrow, title, description, actions, align="center", height, className}=props;
   const first=items[0];
   const [enableWall,setEnableWall]=useState(false);
@@ -193,6 +196,48 @@ export function HeroParallax(props:HeroParallaxProps) {
       {paused?<Play aria-hidden size={18}/>:<Pause aria-hidden size={18}/>}
     </button>}
   </section>;
+}
+
+const editorialTilt = "(min-width: 1100px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+
+function AtelierHero({items, eyebrow, title, description, actions, atelierCredit, className}:HeroParallaxProps) {
+  const first = items[0];
+  return <section className={className} data-atelier-hero data-has-hero-photo={!!first}>
+    <div data-hero-copy>
+      {eyebrow && <p data-hero-eyebrow><i aria-hidden="true"/>{eyebrow}</p>}
+      {title && <h1>{title}</h1>}
+      {description && <p>{description}</p>}
+      {actions && <div data-hero-actions>{actions}</div>}
+    </div>
+    {first && <figure data-hero-gallery
+      onPointerMove={(event)=>{
+        if (event.pointerType !== "mouse" || !window.matchMedia(editorialTilt).matches) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - .5;
+        const y = (event.clientY - rect.top) / rect.height - .5;
+        event.currentTarget.style.setProperty("--hero-rx", -y * 8 + "deg");
+        event.currentTarget.style.setProperty("--hero-ry", x * 8 + "deg");
+      }}
+      onPointerLeave={(event)=>{
+        event.currentTarget.style.removeProperty("--hero-rx");
+        event.currentTarget.style.removeProperty("--hero-ry");
+      }}>
+      <div data-hero-arch>
+        <Image unoptimized fetchPriority="high" loading="eager" src={first.image} width={800} height={800}
+          alt={first.alt ?? first.title ?? ""} data-hero-photo/>
+        <span data-hero-plinth aria-hidden="true"/>
+      </div>
+      {atelierCredit && <figcaption data-hero-credit>
+        {first.href ? <Link prefetch={false} href={first.href}>
+          <span>{atelierCredit}</span><ArrowUpRight aria-hidden="true" size={20}/>
+        </Link> : atelierCredit}
+      </figcaption>}
+    </figure>}
+  </section>;
+}
+
+export function HeroParallax(props:HeroParallaxProps) {
+  return props.display === "atelier" ? <AtelierHero {...props}/> : <WallHero {...props}/>;
 }
 
 export default HeroParallax;

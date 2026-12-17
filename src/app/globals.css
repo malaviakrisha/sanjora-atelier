@@ -1,30 +1,77 @@
 @import "tailwindcss" source("../");
 
-/* The storefront keeps a warm-paper backdrop and one consistent focus tone. */
 :root {
   --sj-ink: #522c36;
+  --sj-ink-2: #6b4a52;
+  --sj-muted: #806670;
+  --sj-rose: #804e53;
+  --sj-gilt: #aa7c58;
+  --sj-gilt-text: #8a6239;
   --sj-paper: #fffaf3;
+  --sj-paper-2: #fbf3ec;
   --sj-sand: #f4e6db;
+  --sj-blush: #f2dfd4;
+  --sj-footer: #f6ece3;
+  --sj-deep: #2b1b20;
+  --sj-bar: #302528;
+  --sj-hover: #673544;
+  --sj-added: #7a5532;
+  --sj-success: #3f7a52;
   --sj-focus: #965820;
+  --sj-hairline: rgb(82 44 54 / .14);
+  --sj-ease: cubic-bezier(.22,1,.36,1);
+  --sj-hover-time: 160ms;
+  --sj-menu-time: 220ms;
+  --sj-sheet-time: 450ms;
+  --sj-container: 1280px;
+  --sj-gutter: clamp(20px, 4vw, 48px);
+  --sj-notice-height: 32px;
+  --sj-header-height: 60px;
+  --sj-display: var(--sj-cormorant, Georgia), Georgia, "Times New Roman", serif;
+  --sj-interface: var(--sj-jost, system-ui), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@theme inline {
+  --font-serif: var(--sj-display);
+  --font-sans: var(--sj-interface);
+  --color-atelier-ink: var(--sj-ink);
+  --color-atelier-ink-2: var(--sj-ink-2);
+  --color-atelier-muted: var(--sj-muted);
+  --color-atelier-rose: var(--sj-rose);
+  --color-atelier-gilt: var(--sj-gilt);
+  --color-atelier-gilt-text: var(--sj-gilt-text);
+  --color-atelier-paper: var(--sj-paper);
+  --color-atelier-paper-2: var(--sj-paper-2);
+  --color-atelier-sand: var(--sj-sand);
+  --color-atelier-blush: var(--sj-blush);
+  --color-atelier-footer: var(--sj-footer);
+  --color-atelier-deep: var(--sj-deep);
+  --color-atelier-bar: var(--sj-bar);
+  --color-atelier-hover: var(--sj-hover);
+  --color-atelier-added: var(--sj-added);
+  --color-atelier-success: var(--sj-success);
+  --color-atelier-focus: var(--sj-focus);
+  --color-atelier-hairline: var(--sj-hairline);
+}
+
+@media (min-width: 60rem) {
+  :root { --sj-notice-height: 36px; --sj-header-height: 80px; }
 }
 html { background-color: var(--sj-paper); }
-::selection { background: #e9c9bb; color: var(--sj-ink); }
+html:has(.atelier-shell) { scroll-padding-top: calc(var(--sj-notice-height) + var(--sj-header-height) + 1rem); }
+::selection { background: var(--sj-blush); color: var(--sj-ink); }
 
-@keyframes lightswind-skeleton-wave {
-  to { transform: translateX(100%); }
-}
+@keyframes lightswind-skeleton-wave { to { transform: translateX(100%); } }
 
 @layer base {
   form { @apply font-sans text-sm; }
-  input:not([type="hidden"]) { @apply mt-2 block w-full rounded-md border border-[#af9389] bg-white p-3; }
-  button { @apply cursor-pointer rounded-md bg-[#522c36] px-5 py-3 text-white hover:bg-[#713d4b] disabled:opacity-60; }
-  :focus-visible { outline: 3px solid var(--sj-focus); outline-offset: 3px; }
-  /* Keep focused elements and anchor targets clear of the storefront's fixed top bar. */
-  html { scroll-padding-top: 3rem; }
+  input:not([type="hidden"]) { @apply mt-2 block min-h-11 w-full rounded-lg border border-atelier-muted bg-white p-3; }
+  button { @apply cursor-pointer rounded-lg bg-atelier-ink px-5 py-3 text-atelier-paper hover:bg-atelier-hover disabled:opacity-60; }
+  :focus-visible { outline: 2px solid var(--sj-focus); outline-offset: 3px; }
 }
 
 body {
-  background: radial-gradient(ellipse at top, #fffdf6, #f8eee6);
+  background: var(--sj-paper);
   color: var(--sj-ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--sj-display);
 }
